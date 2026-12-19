@@ -11,16 +11,13 @@
 		justify-content: center;
 		min-width: 4.35rem;
 		padding: 0.25rem 0.55rem;
-		border-radius: 999px;
+		border-radius: 0.4rem;
 		font-size: 0.68rem;
-		font-weight: 800;
-		letter-spacing: 0.045em;
-		text-transform: uppercase;
-		color: #fff;
-		/* Every color below is darkened just enough to clear WCAG AA (4.5:1) for white
-		   text at this badge's size — see M7 in the review. Unlisted hues (Fighting,
-		   Poison, Ghost, Dragon, Dark) already passed and are left as-is. */
-		background: #687685;
+		font-weight: 650;
+		letter-spacing: 0.015em;
+		--type-color: #687685;
+		color: color-mix(in srgb, var(--type-color) 56%, #111816);
+		background: color-mix(in srgb, var(--type-color) 17%, white);
 	}
 	.compact {
 		min-width: 0;
@@ -28,57 +25,57 @@
 		font-size: 0.63rem;
 	}
 	.type-normal {
-		background: #73766d;
+		--type-color: #73766d;
 	}
 	.type-fire {
-		background: #c74e28;
+		--type-color: #c74e28;
 	}
 	.type-water {
-		background: #3a77be;
+		--type-color: #3a77be;
 	}
 	.type-electric {
-		background: #91700f;
+		--type-color: #91700f;
 	}
 	.type-grass {
-		background: #498242;
+		--type-color: #498242;
 	}
 	.type-ice {
-		background: #397e8d;
+		--type-color: #397e8d;
 	}
 	.type-fighting {
-		background: #aa4138;
+		--type-color: #aa4138;
 	}
 	.type-poison {
-		background: #8954a0;
+		--type-color: #8954a0;
 	}
 	.type-ground {
-		background: #976d39;
+		--type-color: #976d39;
 	}
 	.type-flying {
-		background: #5c75a8;
+		--type-color: #5c75a8;
 	}
 	.type-psychic {
-		background: #c54871;
+		--type-color: #c54871;
 	}
 	.type-bug {
-		background: #6a7c2b;
+		--type-color: #6a7c2b;
 	}
 	.type-rock {
-		background: #867345;
+		--type-color: #867345;
 	}
 	.type-ghost {
-		background: #63577d;
+		--type-color: #63577d;
 	}
 	.type-dragon {
-		background: #665ab4;
+		--type-color: #665ab4;
 	}
 	.type-dark {
-		background: #544b46;
+		--type-color: #544b46;
 	}
 	.type-steel {
-		background: #5e7984;
+		--type-color: #5e7984;
 	}
 	.type-fairy {
-		background: #b45483;
+		--type-color: #b45483;
 	}
 </style>

@@ -1,41 +1,34 @@
 :root {
-	--surface: #f2f5f8;
+	--surface: #f5f6f4;
 	--paper: #ffffff;
-	--soft: #e7edf4;
-	--line: #d2dde7;
-	--ink: #17283b;
-	/* Darkened from #66736d — the original failed WCAG AA (4.12:1) against --soft (see
-	   M7 in the review); this reaches 4.83:1 there and stays comfortably above 4.5:1 on
-	   --surface and --paper too. */
-	--muted: #5c6862;
-	/* Darkened from #2f8d72 — white text (its one current use, e.g. the drawer's primary
-	   button) only reached 4.06:1; this reaches 4.85:1 against white. Only ~4.4:1 against
-	   --surface and ~4.2:1 against --accent-soft, so don't use it as body text on those
-	   grounds without darkening further first. */
-	--accent: #2a7f67;
-	--accent-deep: #19597a;
-	--accent-soft: #e2f2ec;
-	--mega: #7652a8;
-	/* Darkened slightly from #31815f — only reached 4.32:1 as text on --surface. */
+	--soft: #eef3f0;
+	--line: #e2e6e3;
+	--control-line: #a2afa8;
+	--ink: #111816;
+	--muted: #4b5651;
+	--accent: #127a5a;
+	--accent-deep: #0e6b4e;
+	--accent-soft: #eaf5ee;
+	--mega: #69439d;
 	--success: #2c7456;
 	--success-soft: #e2f2e9;
-	/* Darkened from #9a6b16 — only reached 4.23:1 against --warning-soft. */
 	--warning: #8b6014;
 	--warning-soft: #fbf3df;
 	--warning-line: #ead9aa;
-	--danger: #ae4d46;
-	--danger-soft: #f8e9e6;
+	--danger: #9e3937;
+	--danger-soft: #fbecee;
 	--radius: 1rem;
 	--radius-sm: 0.75rem;
-	--shadow: 0 8px 24px rgba(27, 43, 35, 0.045);
-	--font-display: 'Avenir Next', Avenir, 'Segoe UI', sans-serif;
-	--font-body: Inter, 'Avenir Next', 'Segoe UI', sans-serif;
+	--shadow: 0 2px 5px #11181608, 0 12px 32px #11181607;
+	--font-display: Geist, system-ui, sans-serif;
+	--font-body: Geist, system-ui, sans-serif;
+	--font-mono: 'Geist Mono', ui-monospace, monospace;
 	font-family: var(--font-body);
 	font-synthesis: none;
 	color: var(--ink);
 	background: var(--surface);
-	line-height: 1.35;
-	font-weight: 500;
+	line-height: 1.5;
+	font-weight: 400;
 }
 * {
 	box-sizing: border-box;
@@ -48,7 +41,7 @@ body {
 	margin: 0;
 	min-width: 320px;
 	min-height: 100vh;
-	background: linear-gradient(160deg, rgba(47, 141, 114, 0.035), transparent 30rem), var(--surface);
+	background: var(--surface);
 }
 button,
 input,
@@ -58,7 +51,8 @@ select {
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
-select:focus-visible {
+select:focus-visible,
+[role='region'][tabindex]:focus-visible {
 	outline: 2px solid var(--accent);
 	outline-offset: 2px;
 }
@@ -68,25 +62,33 @@ select:focus-visible {
 }
 
 .page-intro h1 {
-	margin: 0 0 1rem;
+	margin: 0;
 	font-family: var(--font-display);
-	font-size: clamp(1.8rem, 4vw, 3rem);
-	line-height: 1.1;
+	font-size: clamp(1.85rem, 4vw, 2.5rem);
+	font-weight: 700;
+	letter-spacing: -0.03em;
+	line-height: 1.06;
+	text-wrap: balance;
+	overflow-wrap: anywhere;
+}
+.page-intro {
+	margin-bottom: 1.5rem;
+}
+.page-intro p {
+	margin: 0.45rem 0 0;
+	font-size: 0.9375rem;
+	color: var(--muted);
 }
 .browse-controls {
 	display: flex;
 	align-items: end;
 	flex-wrap: wrap;
-	gap: 0.75rem;
-	padding: 0.85rem;
-	border: 1px solid var(--line);
-	border-radius: var(--radius-sm);
-	background: var(--paper);
+	gap: 0.65rem 1rem;
 }
 .browse-controls label {
 	color: var(--ink);
-	font-size: 0.85rem;
-	font-weight: 650;
+	font-size: 0.78rem;
+	font-weight: 550;
 	min-width: 0;
 	max-width: 100%;
 }
@@ -95,29 +97,146 @@ select:focus-visible {
 	max-width: 100%;
 	min-height: 2.75rem;
 	padding: 0.4rem 0.65rem;
-	border: 1px solid var(--line);
-	border-radius: 0.45rem;
-	background: var(--surface);
+	border: 1px solid var(--control-line);
+	border-radius: 0.55rem;
+	background: var(--paper);
 	color: var(--ink);
 	font: inherit;
+	font-size: 0.875rem;
+}
+.browse-controls select {
+	width: 100%;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 .browse-controls label > :is(input[type='search'], select) {
 	margin-top: 0.25rem;
+}
+.browse-controls label:has(input[type='search']) {
+	flex: 1 1 13rem;
+	max-width: min(100%, 18rem);
+}
+.browse-controls input[type='search'] {
+	width: 100%;
+}
+.browse-controls button {
+	border-color: var(--line);
+	background: var(--accent-soft);
+	color: var(--accent-deep);
+	cursor: pointer;
+	font-weight: 650;
+}
+.browse-controls button:hover {
+	border-color: var(--accent);
 }
 .browse-controls .browse-check {
 	display: flex;
 	align-items: center;
 	gap: 0.5rem;
 	min-height: 2.75rem;
+	padding: 0.4rem 0.7rem;
+	border: 1px solid var(--control-line);
+	border-radius: 0.55rem;
+	background: var(--paper);
+	font-size: 0.875rem;
+	cursor: pointer;
 }
 .browse-check input {
 	accent-color: var(--accent-deep);
+	inline-size: 1rem;
+	block-size: 1rem;
+	margin: 0;
 }
 .results-count {
+	margin-block: 1.1rem 0.65rem;
 	color: var(--muted);
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
 	font-size: 0.9rem;
 }
-:where(a, button, input, select):focus-visible {
-	outline: 3px solid var(--accent-deep);
-	outline-offset: 3px;
+@media (max-width: 650px) {
+	.browse-controls label:has(input[type='search']) {
+		flex-basis: 100%;
+		max-width: none;
+	}
+}
+
+.lookup-table {
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	background: var(--paper);
+	overflow: auto;
+}
+.lookup-table table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 0.875rem;
+}
+.lookup-table :is(th, td) {
+	padding: 0.75rem 0.875rem;
+	border-bottom: 1px solid var(--line);
+	text-align: left;
+	vertical-align: middle;
+}
+.lookup-table th {
+	background: #fafbfa;
+	color: var(--muted);
+	font-size: 0.75rem;
+	font-weight: 550;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+.lookup-table tr:last-child td {
+	border-bottom: 0;
+}
+.lookup-table tbody tr:is(:hover, :focus-within) {
+	background: #f7faf8;
+}
+.lookup-table .lookup-entry {
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: var(--accent-deep);
+	font: inherit;
+	font-weight: 650;
+	text-align: left;
+	text-decoration: underline;
+	text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+	text-underline-offset: 0.18em;
+	cursor: pointer;
+}
+.lookup-table .lookup-entry:hover {
+	text-decoration-color: currentColor;
+}
+.lookup-table .lookup-effect {
+	color: var(--muted);
+	font-size: 0.8125rem;
+}
+.lookup-table .lookup-number {
+	font-family: var(--font-mono);
+	white-space: nowrap;
+}
+@media (width < 740px) {
+	.lookup-table {
+		display: none;
+	}
+}
+
+.search-field {
+	position: relative;
+	display: block;
+	margin-top: 0.25rem;
+}
+.search-field :is(svg) {
+	position: absolute;
+	inset-inline-start: 0.7rem;
+	inset-block-start: 50%;
+	transform: translateY(-50%);
+	color: var(--muted);
+	pointer-events: none;
+}
+.browse-controls .search-field input {
+	padding-inline-start: 2.15rem;
 }

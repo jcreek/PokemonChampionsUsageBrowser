@@ -162,6 +162,7 @@ test('switches battle formats and carries the format across navigation', async (
 test('browses moves and follows a learner to its detail page', async ({ page }) => {
 	await page.goto(`${BASE_PATH}/moves`);
 	await expect(page.getByRole('heading', { name: 'Moves' })).toBeVisible();
+	await expect(page.getByRole('table', { name: 'Legal moves' })).toBeVisible();
 	await expect(page.getByText('4 moves')).toBeVisible();
 
 	await page.getByLabel('Search moves by name').fill('Iron Head');
@@ -182,12 +183,8 @@ test('browses abilities and follows a holder to its detail page', async ({ page 
 	await page.goto(`${BASE_PATH}/abilities`);
 	await expect(page.getByRole('heading', { name: 'Abilities' })).toBeVisible();
 	await page.getByLabel('Search abilities by name or effect').fill('Intimidate');
-	// "Intimidate" also appears inside other abilities' descriptions (what they're immune
-	// to), so match the row whose *name* is exactly "Intimidate", not just any mention.
-	await page
-		.getByRole('button')
-		.filter({ has: page.getByText('Intimidate', { exact: true }) })
-		.click();
+	await expect(page.getByRole('table', { name: 'Available abilities' })).toBeVisible();
+	await page.getByRole('button', { name: 'Intimidate', exact: true }).click();
 	await page.getByRole('link', { name: 'Mawile' }).click();
 	await expect(page).toHaveURL(appUrl('/pokemon/mawile'));
 });
@@ -412,4 +409,30 @@ test('ends the freshness loading state when the data source is unavailable', asy
 	await expect(page.getByRole('heading', { name: 'Battle data is unavailable' })).toBeVisible();
 	await expect(page.getByText('Timestamp unavailable')).toBeVisible();
 	await expect(page.getByText('Checking source…')).toBeHidden();
+});
+
+test('uses compact lookup lists on phones with usable result buttons', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	for (const [route, tableName, resultName] of [
+		['moves', 'Legal moves', 'Iron Head'],
+		['abilities', 'Available abilities', 'Huge Power']
+	]) {
+		await page.goto(`${BASE_PATH}/${route}`);
+		await expect(page.getByRole('table', { name: tableName })).toBeHidden();
+		await page.getByRole('button', { name: new RegExp('^' + resultName) }).click();
+		await expect(page.getByRole('heading', { name: resultName, exact: true })).toBeVisible();
+	}
+});
+
+test('reflows all page headers with enlarged text', async ({ page }) => {
+	for (const width of [320, 768]) {
+		await page.setViewportSize({ width, height: 900 });
+		for (const path of ['/', '/moves', '/abilities', '/pokemon/mawile']) {
+			await page.goto(`${BASE_PATH}${path}`);
+			await expect(page.locator('main h1')).toBeVisible();
+			await page.addStyleTag({ content: 'html { font-size: 200% }' });
+			const layoutWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+			expect(layoutWidth, `${path} at ${width}px`).toBeLessThanOrEqual(width);
+		}
+	}
 });

@@ -309,26 +309,39 @@
 
 <style>
 	.panel-page {
-		width: min(56rem, 100%);
+		overflow-wrap: anywhere;
+		width: min(66rem, 100%);
 		margin: 0 auto;
 	}
 	header {
-		padding: 1.3rem 0;
+		margin-bottom: 1rem;
+		padding: clamp(0.85rem, 3vw, 1.65rem);
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		background: linear-gradient(115deg, var(--accent-soft), var(--paper) 65%);
+		box-shadow: var(--shadow);
 	}
 	.identity {
 		display: flex;
 		align-items: center;
 		gap: 1rem;
 	}
+	.identity > div {
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
 	.identity img {
-		width: 5.25rem;
-		height: 5.25rem;
+		flex-shrink: 0;
+		width: clamp(3.6rem, 10vw, 5.25rem);
+		height: clamp(3.6rem, 10vw, 5.25rem);
 		object-fit: contain;
 	}
 	.identity h1 {
 		font-family: var(--font-display);
-		font-size: 2rem;
-		line-height: 1;
+		font-size: clamp(1.65rem, 4vw, 2.65rem);
+		letter-spacing: -0.04em;
+		line-height: 1.06;
+		overflow-wrap: anywhere;
 		margin: 0.1rem 0;
 	}
 	.mode-pill {
@@ -351,6 +364,7 @@
 	}
 	.types {
 		display: flex;
+		flex-wrap: wrap;
 		gap: 0.35rem;
 		min-height: 1.35rem;
 		margin-top: 0.15rem;
@@ -366,11 +380,12 @@
 	.panel-body {
 		padding-bottom: 2rem;
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 1.2rem;
 	}
 	.overview-grid {
 		display: grid;
-		grid-template-columns: 1.15fr 0.85fr;
+		grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
 		gap: 1rem;
 	}
 	.export-panel {
@@ -431,7 +446,7 @@
 	}
 	.ability-groups {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
 		border-top: 1px solid var(--line);
 	}
 	.ability-groups article {
@@ -524,13 +539,14 @@
 	}
 	.stat-row {
 		display: grid;
-		grid-template-columns: 4.2rem 1fr 2rem;
+		grid-template-columns: minmax(0, 4.2rem) minmax(0, 1fr) auto;
 		gap: 0.55rem;
 		align-items: center;
 		margin-top: 0.48rem;
 		font-size: 0.72rem;
 	}
 	.stat-row > span {
+		overflow-wrap: anywhere;
 		text-transform: capitalize;
 		color: var(--muted);
 	}
@@ -680,12 +696,20 @@
 		}
 	}
 	@media (max-width: 640px) {
+		.stat-form-tabs,
+		.category-tabs {
+			flex-wrap: wrap;
+		}
+		.stat-row b {
+			flex-wrap: wrap;
+		}
 		.overview-grid {
-			grid-template-columns: 1fr;
+			grid-template-columns: minmax(0, 1fr);
 		}
 		.identity img {
-			width: 4.25rem;
-			height: 4.25rem;
+			width: min(4.25rem, 26%);
+			height: auto;
+			aspect-ratio: 1;
 		}
 		.identity h1 {
 			font-size: 1.55rem;

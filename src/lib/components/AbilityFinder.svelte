@@ -108,7 +108,10 @@
 	});
 </script>
 
-<header class="page-intro"><h1>Abilities</h1></header>
+<header class="page-intro">
+	<h1>Abilities</h1>
+	<p>Browse ability effects and see which eligible Pokémon have them.</p>
+</header>
 
 {#if !selectedAbility}
 	<div class="browse-controls">
@@ -140,6 +143,29 @@
 	<p class="results-count" role="status">{filteredAbilities.length} abilities</p>
 
 	{#if filteredAbilities.length}
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard access to horizontal scrolling.) -->
+		<div class="lookup-table" role="region" aria-label="Ability results" tabindex="0">
+			<table aria-label="Available abilities">
+				<thead
+					><tr
+						><th scope="col">Ability</th><th scope="col">Effect</th><th scope="col">Pokémon</th></tr
+					></thead
+				>
+				<tbody>
+					{#each filteredAbilities as ability (ability.name)}
+						<tr>
+							<td
+								><button type="button" class="lookup-entry" onclick={() => select(ability.name)}
+									>{ability.name}</button
+								></td
+							>
+							<td class="lookup-effect">{ability.description}</td>
+							<td class="lookup-number">{ability.holders.length}</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
 		<ul class="ability-list">
 			{#each filteredAbilities as ability (ability.name)}
 				<li>
@@ -218,6 +244,7 @@
 	.ability-list {
 		list-style: none;
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 0.4rem;
 		margin: 0;
 		padding: 0;
@@ -233,24 +260,32 @@
 		width: 100%;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.55rem;
+		gap: 0.55rem 0.75rem;
 		border: 0;
 		background: transparent;
-		padding: 0.55rem 0.7rem;
+		border-radius: inherit;
+		padding: 0.75rem 0.9rem;
 		text-align: left;
 		color: var(--ink);
 		cursor: pointer;
 	}
+	.ability-row:hover {
+		background: var(--accent-soft);
+	}
 	.ability-name {
 		flex: 0 0 auto;
-		min-width: 8rem;
-		font-size: 0.78rem;
+		min-width: min(100%, 8rem);
+		max-width: 100%;
+		overflow-wrap: anywhere;
+		font-size: 0.95rem;
 		font-weight: 700;
 	}
 	.ability-description {
 		flex: 1 1 16rem;
+		max-width: 100%;
+		overflow-wrap: anywhere;
 		min-width: 0;
-		font-size: 0.68rem;
+		font-size: 0.82rem;
 		color: var(--muted);
 		line-height: 1.4;
 		overflow: hidden;
@@ -260,7 +295,7 @@
 	.ability-holders {
 		flex: 0 0 auto;
 		margin-left: auto;
-		font-size: 0.62rem;
+		font-size: 0.72rem;
 		font-weight: 700;
 		color: var(--muted);
 	}
@@ -304,8 +339,10 @@
 		line-height: 1.5;
 	}
 	.results {
+		overflow-wrap: anywhere;
 		list-style: none;
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 0.4rem;
 		margin: 0;
 		padding: 0;
@@ -371,6 +408,11 @@
 		}
 		.ability-holders {
 			margin-left: 0;
+		}
+	}
+	@media (min-width: 740px) {
+		.ability-list {
+			display: none;
 		}
 	}
 </style>

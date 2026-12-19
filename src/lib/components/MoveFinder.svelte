@@ -102,7 +102,10 @@
 	});
 </script>
 
-<header class="page-intro"><h1>Moves</h1></header>
+<header class="page-intro">
+	<h1>Moves</h1>
+	<p>Browse moves and see which eligible Pokémon can learn them.</p>
+</header>
 
 {#if !selectedMove}
 	<div class="browse-controls">
@@ -155,6 +158,38 @@
 	<p class="results-count" role="status">{filteredMoves.length} moves</p>
 
 	{#if filteredMoves.length}
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard access to horizontal scrolling.) -->
+		<div class="lookup-table" role="region" aria-label="Move results" tabindex="0">
+			<table aria-label="Legal moves">
+				<thead
+					><tr
+						><th scope="col">Move</th><th scope="col">Type</th><th scope="col">Category</th><th
+							scope="col">Power</th
+						><th scope="col">Accuracy</th><th scope="col">Learners</th></tr
+					></thead
+				>
+				<tbody>
+					{#each filteredMoves as move (move.name)}
+						<tr>
+							<td>
+								<button type="button" class="lookup-entry" onclick={() => select(move.name)}
+									>{move.name}</button
+								>
+								<div class="lookup-effect">{move.description}</div>
+							</td>
+							<td><TypeBadge type={move.type} compact /></td>
+							<td
+								>{move.category}{#if move.spread}
+									<span class="lookup-effect">· Spread</span>{/if}</td
+							>
+							<td class="lookup-number">{move.power || '—'}</td>
+							<td class="lookup-number">{move.accuracy ? `${move.accuracy}%` : '—'}</td>
+							<td class="lookup-number">{move.learners}</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
 		<ul class="move-list">
 			{#each filteredMoves as move (move.name)}
 				<li>
@@ -240,6 +275,7 @@
 	.move-list {
 		list-style: none;
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 0.4rem;
 		margin: 0;
 		padding: 0;
@@ -255,18 +291,24 @@
 		width: 100%;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.55rem;
+		gap: 0.55rem 0.75rem;
 		border: 0;
 		background: transparent;
-		padding: 0.55rem 0.7rem;
+		border-radius: inherit;
+		padding: 0.75rem 0.9rem;
 		text-align: left;
 		color: var(--ink);
 		cursor: pointer;
 	}
+	.move-row:hover {
+		background: var(--accent-soft);
+	}
 	.move-name {
 		flex: 1 1 auto;
-		min-width: 8rem;
-		font-size: 0.78rem;
+		min-width: min(100%, 8rem);
+		max-width: 100%;
+		overflow-wrap: anywhere;
+		font-size: 0.95rem;
 		font-weight: 700;
 	}
 	.move-category,
@@ -274,7 +316,7 @@
 	.move-accuracy,
 	.move-spread,
 	.move-learners {
-		font-size: 0.62rem;
+		font-size: 0.72rem;
 		font-weight: 800;
 		color: var(--muted);
 		text-transform: uppercase;
@@ -290,7 +332,7 @@
 	}
 	.move-description {
 		flex-basis: 100%;
-		font-size: 0.68rem;
+		font-size: 0.82rem;
 		font-weight: 400;
 		text-transform: none;
 		letter-spacing: normal;
@@ -342,8 +384,10 @@
 		line-height: 1.5;
 	}
 	.results {
+		overflow-wrap: anywhere;
 		list-style: none;
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 0.4rem;
 		margin: 0;
 		padding: 0;
@@ -396,6 +440,11 @@
 		}
 		.move-learners {
 			margin-left: 0;
+		}
+	}
+	@media (min-width: 740px) {
+		.move-list {
+			display: none;
 		}
 	}
 </style>

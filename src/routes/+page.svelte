@@ -173,10 +173,21 @@
 		<button onclick={() => loadPokemon(format)}>Try again</button>
 	</div>
 {:else}
-	<header class="page-intro"><h1>{format} Pokémon usage</h1></header>
+	<header class="page-intro">
+		<h1>{format} Pokémon usage</h1>
+		<p>
+			Top moves, items, abilities, natures, spreads and teammates for eligible Pokémon in Regulation {manifest.id}.
+		</p>
+	</header>
 	<div class="browse-controls">
 		<label
-			>Search Pokémon<input type="search" bind:this={searchInput} bind:value={query.value} /></label
+			>Search Pokémon<span class="search-field"
+				><Search size={16} aria-hidden="true" /><input
+					type="search"
+					bind:this={searchInput}
+					bind:value={query.value}
+				/></span
+			></label
 		>
 		<label
 			>Pokémon type<select bind:value={typeFilter.value}>
@@ -214,7 +225,8 @@
 			<p>Try a different search term, type, or turn off "Mega available."</p>
 		</div>
 	{:else}
-		<div class="table-scroll">
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard access to horizontal scrolling.) -->
+		<div class="table-scroll" role="region" aria-label="Pokémon results" tabindex="0">
 			<table aria-label="Eligible Pokémon usage">
 				<thead>
 					<tr>
@@ -362,19 +374,30 @@
 	}
 	.mobile-roster li {
 		display: grid;
-		grid-template-columns: auto 1fr;
+		grid-template-columns: auto minmax(0, 1fr);
 		align-items: center;
-		gap: 0.5rem 0.8rem;
+		gap: 0.65rem 0.75rem;
 		padding: 0.85rem;
 		background: var(--paper);
-		border-bottom: 1px solid var(--line);
+		border: 1px solid var(--line);
+		border-radius: var(--radius-sm);
+		box-shadow: var(--shadow);
+		margin-bottom: 0.55rem;
 	}
-	.mobile-roster .types,
-	.mobile-roster dl {
+	.mobile-roster .types {
 		grid-column: 2;
+		flex-wrap: wrap;
+	}
+	.mobile-roster .identity {
+		flex-wrap: wrap;
+		overflow-wrap: anywhere;
 	}
 	.mobile-roster dl {
+		grid-column: 1 / -1;
 		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+		padding-top: 0.55rem;
+		border-top: 1px solid var(--line);
 		gap: 0.5rem;
 		margin: 0;
 		font-size: 0.9rem;
@@ -385,12 +408,14 @@
 	}
 	.mobile-roster dd {
 		margin: 0;
+		overflow-wrap: anywhere;
 	}
 	.table-scroll {
 		overflow-x: auto;
 		border: 1px solid var(--line);
 		border-radius: var(--radius);
 		background: var(--paper);
+		box-shadow: var(--shadow);
 	}
 	table {
 		width: 100%;
@@ -402,15 +427,22 @@
 		top: 0;
 		z-index: 1;
 		text-align: left;
-		padding: 0.6rem 0.75rem;
-		background: var(--surface);
+		padding: 0.5rem 0.65rem;
+		background: #fafbfa;
 		border-bottom: 1px solid var(--line);
 		font-size: 0.62rem;
-		font-weight: 800;
-		text-transform: uppercase;
-		letter-spacing: 0.04em;
+		font-weight: 700;
+		letter-spacing: 0.015em;
 		color: var(--muted);
 		white-space: nowrap;
+	}
+	thead th[aria-sort] {
+		background: var(--accent-soft);
+		box-shadow: inset 0 -2px var(--accent);
+	}
+	thead th[aria-sort] button,
+	thead button:hover {
+		color: var(--accent-deep);
 	}
 	tbody tr {
 		border-bottom: 1px solid var(--line);
@@ -418,38 +450,52 @@
 	tbody tr:last-child {
 		border-bottom: 0;
 	}
+	tbody tr:nth-child(even) {
+		background: #fcfdfc;
+	}
 	tbody tr:hover,
 	tbody tr:focus-within {
 		background: var(--soft);
 	}
 	td {
-		padding: 0.5rem 0.75rem;
+		padding: 0.45rem 0.65rem;
 		vertical-align: middle;
 		white-space: nowrap;
 	}
 	td small {
 		display: block;
-		margin-top: 0.1rem;
+		margin-top: 0.15rem;
 		color: var(--muted);
-		font-weight: 700;
+		font-family: var(--font-mono);
+		font-weight: 400;
 	}
 	.position {
-		font-family: var(--font-display);
-		font-weight: 800;
+		color: var(--muted);
+		font-family: var(--font-mono);
+		font-variant-numeric: tabular-nums;
+		font-weight: 650;
 	}
 	.identity {
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		color: var(--ink);
+		color: var(--accent-deep);
 		text-decoration: underline;
+		text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
 		text-underline-offset: 0.16em;
 		font-weight: 700;
 	}
+	.identity:hover {
+		text-decoration-color: currentColor;
+	}
 	.identity img {
-		width: 2.1rem;
-		height: 2.1rem;
+		width: 2.2rem;
+		height: 2.2rem;
 		object-fit: contain;
+		padding: 0.15rem;
+		border-radius: 0.55rem;
+		background: var(--soft);
+		flex: none;
 	}
 	.mega-marker {
 		display: inline-flex;
@@ -475,7 +521,7 @@
 	}
 	.spread {
 		white-space: normal;
-		min-width: 10rem;
+		min-width: 8rem;
 	}
 	.mega-cell.known {
 		color: var(--mega);
@@ -525,6 +571,9 @@
 	@media (max-width: 899px) {
 		.table-scroll {
 			display: none;
+		}
+		label.mobile-results {
+			width: min(100%, 23rem);
 		}
 		.mobile-results {
 			display: block;

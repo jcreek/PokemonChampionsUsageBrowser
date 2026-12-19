@@ -5,7 +5,7 @@
 	import { base, resolve } from '$app/paths';
 	import { withFormat } from '$lib/links';
 	import { page } from '$app/state';
-	import { Database, Radar, AlertCircle, ExternalLink } from '@lucide/svelte';
+	import { Database, ChartNoAxesColumnIncreasing, AlertCircle, ExternalLink } from '@lucide/svelte';
 	import manifestJson from '$lib/data/current-regulation.json';
 	import type { BattleFormat, RegulationManifest } from '$lib/types';
 	import { regulationIsActive } from '$lib/regulation';
@@ -64,6 +64,15 @@
 	});
 </script>
 
+<svelte:head>
+	<link rel="preconnect" href="https://fonts.googleapis.com" />
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+	<link
+		href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..500&display=swap"
+		rel="stylesheet"
+	/>
+</svelte:head>
+
 <a class="skip-link" href="#main-content">Skip to content</a>
 
 <div class="app-shell">
@@ -72,8 +81,8 @@
 			class="brand"
 			href={withFormat(resolve('/'), format)}
 			aria-label="Champions Usage Browser home"
-			><span><Radar size={21} /></span>
-			<div><strong>Champions</strong><small>Usage Browser</small></div></a
+			><span><ChartNoAxesColumnIncreasing size={17} aria-hidden="true" /></span>
+			<div><strong>Champions</strong>&nbsp;<small>Usage Browser</small></div></a
 		>
 		<div class="header-controls">
 			<label class="format-control"
@@ -93,7 +102,8 @@
 				rel="external noreferrer"
 				aria-label={`${active ? 'Current regulation' : 'Review required'} ${manifest.id} (opens in a new tab)`}
 				><i></i><span
-					><small>{active ? 'Current regulation' : 'Review required'}</small><b>{manifest.id}</b
+					><small>{active ? 'Current regulation' : 'Review required'}</small>&nbsp;<b
+						>{manifest.id}</b
 					></span
 				><ExternalLink size={12} /></a
 			>
@@ -165,7 +175,8 @@
 <style>
 	.skip-link {
 		position: absolute;
-		top: -3rem;
+		top: 0;
+		transform: translateY(-110%);
 		left: 1rem;
 		z-index: 50;
 		padding: 0.6rem 1rem;
@@ -175,19 +186,19 @@
 		font-weight: 800;
 		font-size: 0.75rem;
 		text-decoration: none;
-		transition: top 0.15s ease;
+		max-width: calc(100% - 2rem);
 	}
 	.skip-link:focus {
-		top: 1rem;
+		transform: translateY(0);
 	}
 	main:focus-visible {
 		outline: none;
 	}
 	main {
 		scroll-margin-top: 6rem;
-		width: min(90rem, 100%);
+		width: min(83rem, 100%);
 		margin: 0 auto;
-		padding: clamp(1.25rem, 3vw, 2.5rem);
+		padding: 1.25rem clamp(1rem, 2.5vw, 2rem) 2rem;
 	}
 	.app-shell {
 		min-height: 100vh;
@@ -196,34 +207,42 @@
 		position: sticky;
 		top: 0;
 		z-index: 20;
-		height: 4.4rem;
-		display: grid;
-		grid-template-columns: 1fr auto 1fr;
+		min-height: 4.4rem;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem clamp(0.65rem, 2vw, 1.5rem);
+		padding-block: 0.5rem;
+		padding-inline: max(clamp(1rem, 2.5vw, 2rem), calc((100% - 79rem) / 2));
 		align-items: center;
-		padding: 0 clamp(1rem, 3vw, 2.5rem);
-		border-bottom: 1px solid var(--line);
-		background: color-mix(in srgb, var(--surface) 92%, transparent);
-		backdrop-filter: blur(16px);
+		border-bottom: 1px solid var(--soft);
+		background: var(--paper);
+		color: var(--ink);
+	}
+	.topbar :global(:focus-visible) {
+		outline-color: var(--accent-deep);
 	}
 	.brand {
+		margin-inline-end: auto;
 		display: flex;
 		align-items: center;
 		gap: 0.65rem;
+		max-width: 100%;
 		color: var(--ink);
 		text-decoration: none;
 	}
 	.brand > span {
-		width: 2.35rem;
-		height: 2.35rem;
+		flex: none;
+		width: 1.95rem;
+		height: 1.95rem;
 		border-radius: 0.65rem;
 		display: grid;
 		place-items: center;
-		background: var(--ink);
-		color: var(--surface);
+		background: #182520;
+		color: #7fe0b8;
 	}
 	.brand strong,
 	.brand small {
-		display: block;
+		white-space: nowrap;
 	}
 	.brand strong {
 		font-family: var(--font-display);
@@ -231,43 +250,44 @@
 		line-height: 1;
 	}
 	.brand small {
-		font-size: 0.62rem;
-		letter-spacing: 0.12em;
-		text-transform: uppercase;
+		font-size: 0.88rem;
 		color: var(--muted);
-		margin-top: 0.18rem;
 	}
 	.header-controls {
 		display: flex;
+		flex-wrap: wrap;
 		justify-content: flex-end;
 		align-items: center;
 		gap: 0.8rem;
 	}
 	.primary-nav {
 		display: flex;
+		flex-wrap: wrap;
 		justify-content: flex-end;
 		align-items: center;
-		gap: 1.4rem;
+		gap: 0.25rem;
 	}
 	.primary-nav a {
 		border: 0;
 		background: transparent;
 		color: var(--muted);
-		font-size: 0.9rem;
-		font-weight: 800;
+		font-size: 0.875rem;
+		font-weight: 650;
+		padding: 0.5rem 0.75rem;
+		border-radius: 0.55rem;
 		text-decoration: none;
 	}
+	.primary-nav a:hover,
 	.primary-nav a.active {
 		color: var(--accent-deep);
-		text-decoration: underline;
-		text-underline-offset: 0.35em;
+		background: var(--soft);
 	}
 	.format-control {
 		position: relative;
 		display: flex;
 		align-items: center;
 		gap: 0.45rem;
-		border: 1px solid var(--line);
+		border: 1px solid var(--control-line);
 		border-radius: 0.65rem;
 		padding: 0.45rem 0.6rem;
 		background: var(--paper);
@@ -276,15 +296,15 @@
 		font-size: 0.64rem;
 		text-transform: uppercase;
 		color: var(--muted);
-		font-weight: 800;
+		font-weight: 650;
 	}
 	.format-control select {
 		border: 0;
 		background: transparent;
-		padding-right: 1rem;
+		padding-right: 0.2rem;
 		font: inherit;
 		font-size: 0.72rem;
-		font-weight: 800;
+		font-weight: 650;
 		color: var(--ink);
 	}
 	.regulation-pill {
@@ -298,7 +318,7 @@
 		width: 0.5rem;
 		height: 0.5rem;
 		border-radius: 50%;
-		background: var(--success);
+		background: var(--accent-deep);
 		box-shadow: 0 0 0 3px var(--success-soft);
 	}
 	.regulation-pill.inactive > i {
@@ -336,36 +356,38 @@
 	.freshness-bar {
 		display: flex;
 		justify-content: flex-end;
-		width: min(90rem, 100%);
+		width: min(83rem, 100%);
 		margin-inline: auto;
-		padding: 0.5rem clamp(1rem, 3vw, 2.5rem) 0;
+		padding: 0.8rem clamp(1rem, 2.5vw, 2rem) 0;
 	}
 	.freshness {
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		min-width: max-content;
-		padding: 0.4rem 0.7rem;
+		color: var(--muted);
+		background: var(--paper);
 		border: 1px solid var(--line);
 		border-radius: var(--radius-sm);
-		background: var(--paper);
+		padding: 0.4rem 0.65rem;
 	}
 	.freshness :global(svg) {
 		color: var(--accent);
 	}
-	.freshness small,
-	.freshness b {
-		display: block;
+	.freshness span {
+		display: flex;
+		align-items: baseline;
+		flex-wrap: wrap;
+		gap: 0.15rem 0.45rem;
 	}
 	.freshness small {
-		font-size: 0.62rem;
+		font-size: 0.72rem;
 		color: var(--muted);
 	}
 	.freshness b {
-		font-size: 0.66rem;
+		font-size: 0.72rem;
 	}
 	.site-footer {
-		width: min(90rem, 100%);
+		width: min(83rem, 100%);
 		margin: 1.5rem auto 0;
 		padding: 1.2rem clamp(1rem, 3vw, 2.5rem);
 		border-top: 1px solid var(--line);
@@ -373,7 +395,7 @@
 		justify-content: space-between;
 		gap: 1rem;
 		color: var(--muted);
-		font-size: 0.62rem;
+		font-size: 0.75rem;
 	}
 	.site-footer p {
 		margin: 0;
@@ -383,22 +405,15 @@
 	}
 	@media (max-width: 900px) {
 		.topbar {
-			height: auto;
-			grid-template-columns: 1fr auto;
-			grid-template-areas: 'brand controls' 'nav nav';
-			row-gap: 0.5rem;
-			padding-block: 0.6rem;
-		}
-		.brand {
-			grid-area: brand;
-		}
-		.header-controls {
-			grid-area: controls;
+			position: static;
+			min-height: auto;
 		}
 		.primary-nav {
-			grid-area: nav;
+			width: 100%;
 			justify-content: center;
-			gap: 1.5rem;
+		}
+		main {
+			scroll-margin-top: 1rem;
 		}
 	}
 	@media (max-width: 650px) {
@@ -414,8 +429,8 @@
 			padding: 0.4rem;
 		}
 		.freshness-bar {
-			justify-content: center;
-			padding-top: 0.4rem;
+			justify-content: flex-start;
+			padding-top: 0.6rem;
 		}
 		.site-footer {
 			display: grid;
