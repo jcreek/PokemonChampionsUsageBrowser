@@ -2,7 +2,8 @@
 	import './global.css';
 	import { onMount } from 'svelte';
 	import { browser } from '$app/environment';
-	import { base } from '$app/paths';
+	import { base, resolve } from '$app/paths';
+	import { withFormat } from '$lib/links';
 	import { page } from '$app/state';
 	import { ChevronDown, Database, Radar, AlertCircle, ExternalLink } from '@lucide/svelte';
 	import manifestJson from '$lib/data/current-regulation.json';
@@ -62,7 +63,7 @@
 
 <div class="app-shell">
 	<header class="topbar">
-		<a class="brand" href="{base}/" aria-label="Champions Usage Browser home"
+		<a class="brand" href={resolve('/')} aria-label="Champions Usage Browser home"
 			><span><Radar size={21} /></span>
 			<div><strong>Champions</strong><small>Usage Browser</small></div></a
 		>
@@ -79,7 +80,7 @@
 				class="regulation-pill"
 				href={manifest.sources.notice}
 				target="_blank"
-				rel="noreferrer"
+				rel="external noreferrer"
 				aria-label={`${active ? 'Current regulation' : 'Review required'} ${manifest.id} (opens in a new tab)`}
 				><i></i><span
 					><small>{active ? 'Current regulation' : 'Review required'}</small><b>{manifest.id}</b
@@ -91,17 +92,17 @@
 			<a
 				class:active={page.url.pathname === `${base}/`}
 				aria-current={page.url.pathname === `${base}/` ? 'page' : undefined}
-				href={`${base}/?format=${format}`}>Pokémon</a
+				href={withFormat(resolve('/'), format)}>Pokémon</a
 			>
 			<a
 				class:active={page.url.pathname === `${base}/moves`}
 				aria-current={page.url.pathname === `${base}/moves` ? 'page' : undefined}
-				href={`${base}/moves?format=${format}`}>Moves</a
+				href={withFormat(resolve('/moves'), format)}>Moves</a
 			>
 			<a
 				class:active={page.url.pathname === `${base}/abilities`}
 				aria-current={page.url.pathname === `${base}/abilities` ? 'page' : undefined}
-				href={`${base}/abilities?format=${format}`}>Abilities</a
+				href={withFormat(resolve('/abilities'), format)}>Abilities</a
 			>
 		</nav>
 	</header>

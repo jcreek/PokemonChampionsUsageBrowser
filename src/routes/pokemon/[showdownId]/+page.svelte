@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { ArrowLeft } from '@lucide/svelte';
 	import { goto } from '$app/navigation';
-	import { base } from '$app/paths';
+	import { base, resolve } from '$app/paths';
+	import { withFormat } from '$lib/links';
 	import type { BattleFormat, UsageSnapshot } from '$lib/types';
 	import PokemonUsagePanel from '$lib/components/PokemonUsagePanel.svelte';
 	import type { PageProps } from './$types';
@@ -21,7 +22,7 @@
 	});
 
 	function handleKeydown(event: KeyboardEvent) {
-		if (event.key === 'Escape') goto(`/?format=${data.format}`);
+		if (event.key === 'Escape') goto(withFormat(resolve('/'), data.format));
 	}
 
 	let usage = $state<UsageSnapshot | null>(null);
@@ -66,7 +67,7 @@
 <svelte:window onkeydown={handleKeydown} />
 
 <div class="page" bind:this={pageEl} tabindex="-1">
-	<a class="back-link" href={`${base}/?format=${data.format}`}
+	<a class="back-link" href={withFormat(resolve('/'), data.format)}
 		><ArrowLeft size={15} /> Back to the field</a
 	>
 	<PokemonUsagePanel

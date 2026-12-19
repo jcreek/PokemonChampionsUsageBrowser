@@ -15,6 +15,9 @@ import { extname, join, normalize } from 'node:path';
 
 const root = join(process.cwd(), 'build');
 const port = Number(process.env.PORT ?? 4173);
+// Serve under the same base path as the build (see BASE_PATH in vite.config.ts). Anything
+// outside it gets a bare 404, as the rest of the domain isn't this app on GitHub Pages.
+const basePath = (process.env.BASE_PATH ?? '').replace(/\/$/, '');
 
 const MIME = {
 	'.html': 'text/html; charset=utf-8',
@@ -59,7 +62,12 @@ async function findFile(pathname) {
 
 createServer(async (req, res) => {
 	const url = new URL(req.url ?? '/', 'http://localhost');
-	let file = await findFile(decodeURIComponent(url.pathname));
+	if (basePath && url.pathname !== basePath && !url.pathname.startsWith(`${basePath}/`)) {
+		res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+		res.end(`Outside the app's base path (${basePath}).`);
+		return;
+	}
+	let file = await findFile(decodeURIComponent(url.pathname.slice(basePath.length) || '/'));
 	let status = 200;
 	if (!file) {
 		file = join(root, '404.html');
@@ -77,5 +85,5 @@ createServer(async (req, res) => {
 		res.end('Not found');
 	}
 }).listen(port, () => {
-	console.log(`Preview server listening on http://localhost:${port}`);
+	console.log(`Preview server listening on http://localhost:${port}${basePath}/`);
 });
