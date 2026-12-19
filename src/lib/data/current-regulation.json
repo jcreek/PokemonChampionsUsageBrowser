@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "id": "M-C",
-  "title": "Regulation Set M-C",
-  "startsAt": "2026-09-09T02:00:00.000Z",
-  "endsAt": "2026-12-02T01:59:00.000Z",
-  "verifiedAt": "2026-09-13T14:34:34.044Z",
+  "id": "M-D",
+  "title": "Regulation Set M-D",
+  "startsAt": "2026-12-02T02:00:00.000Z",
+  "endsAt": "2027-03-03T01:59:00.000Z",
+  "verifiedAt": "2026-12-19T13:26:01.134Z",
   "sources": {
-    "notice": "https://champions-news.pokemon-home.com/en/page/816.html",
-    "eligiblePokemon": "https://web-view.app.pokemonchampions.jp/battle/pages/events/rs178713870219xeaaio/en/pokemon.html"
+    "notice": "https://champions-news.pokemon-home.com/en/page/878.html",
+    "eligiblePokemon": "https://web-view.app.pokemonchampions.jp/battle/pages/events/rs179440087330payxlf/en/pokemon.html"
   },
   "sourceHashes": {
-    "notice": "c195592cdf52c8ce193cc02d444b19c3272234be66a04764356064be35ff1985",
-    "eligiblePokemon": "122529cebbc15cd2a22c781e0fb43ca814be86a18951f1ceaf37cf65297a3627"
+    "notice": "5057c77bf5e6a6a95bd1584fa868d91942043e7a2d1b5c4fdc1772ca6b05d08a",
+    "eligiblePokemon": "2f6d63e79da681a5cc9ad1f62622991a5bbb9b90a8cce2f2b3039970efb04787"
   },
   "formats": {
     "Singles": {
@@ -104,6 +104,16 @@
       "showdownId": "vileplume"
     },
     {
+      "formId": "0053-000",
+      "name": "Persian",
+      "showdownId": "persian"
+    },
+    {
+      "formId": "0053-001",
+      "name": "Persian (Alolan Form)",
+      "showdownId": "persianalola"
+    },
+    {
       "formId": "0059-000",
       "name": "Arcanine",
       "showdownId": "arcanine"
@@ -176,8 +186,7 @@
     {
       "formId": "0128-001",
       "name": "Tauros (Paldean Form (Combat Breed))",
-      "showdownId": "taurospaldeacombat",
-      "battleDataName": "Tauros Form 1"
+      "showdownId": "taurospaldeacombat"
     },
     {
       "formId": "0128-002",
@@ -400,9 +409,29 @@
       "showdownId": "torkoal"
     },
     {
+      "formId": "0326-000",
+      "name": "Grumpig",
+      "showdownId": "grumpig"
+    },
+    {
+      "formId": "0330-000",
+      "name": "Flygon",
+      "showdownId": "flygon"
+    },
+    {
       "formId": "0334-000",
       "name": "Altaria",
       "showdownId": "altaria"
+    },
+    {
+      "formId": "0335-000",
+      "name": "Zangoose",
+      "showdownId": "zangoose"
+    },
+    {
+      "formId": "0336-000",
+      "name": "Seviper",
+      "showdownId": "seviper"
     },
     {
       "formId": "0350-000",
@@ -413,6 +442,11 @@
       "formId": "0351-000",
       "name": "Castform",
       "showdownId": "castform"
+    },
+    {
+      "formId": "0352-000",
+      "name": "Kecleon",
+      "showdownId": "kecleon"
     },
     {
       "formId": "0354-000",
@@ -443,6 +477,31 @@
       "formId": "0376-000",
       "name": "Metagross",
       "showdownId": "metagross"
+    },
+    {
+      "formId": "0377-000",
+      "name": "Regirock",
+      "showdownId": "regirock"
+    },
+    {
+      "formId": "0378-000",
+      "name": "Regice",
+      "showdownId": "regice"
+    },
+    {
+      "formId": "0379-000",
+      "name": "Registeel",
+      "showdownId": "registeel"
+    },
+    {
+      "formId": "0380-000",
+      "name": "Latias",
+      "showdownId": "latias"
+    },
+    {
+      "formId": "0381-000",
+      "name": "Latios",
+      "showdownId": "latios"
     },
     {
       "formId": "0389-000",
@@ -550,6 +609,11 @@
       "showdownId": "mamoswine"
     },
     {
+      "formId": "0474-000",
+      "name": "Porygon-Z",
+      "showdownId": "porygonz"
+    },
+    {
       "formId": "0475-000",
       "name": "Gallade",
       "showdownId": "gallade"
@@ -588,6 +652,16 @@
       "formId": "0479-005",
       "name": "Rotom (Mow Rotom)",
       "showdownId": "rotommow"
+    },
+    {
+      "formId": "0485-000",
+      "name": "Heatran",
+      "showdownId": "heatran"
+    },
+    {
+      "formId": "0486-000",
+      "name": "Regigigas",
+      "showdownId": "regigigas"
     },
     {
       "formId": "0497-000",
@@ -725,6 +799,11 @@
       "showdownId": "beartic"
     },
     {
+      "formId": "0615-000",
+      "name": "Cryogonal",
+      "showdownId": "cryogonal"
+    },
+    {
       "formId": "0618-000",
       "name": "Stunfisk",
       "showdownId": "stunfisk"
@@ -750,6 +829,21 @@
       "showdownId": "volcarona"
     },
     {
+      "formId": "0638-000",
+      "name": "Cobalion",
+      "showdownId": "cobalion"
+    },
+    {
+      "formId": "0639-000",
+      "name": "Terrakion",
+      "showdownId": "terrakion"
+    },
+    {
+      "formId": "0640-000",
+      "name": "Virizion",
+      "showdownId": "virizion"
+    },
+    {
       "formId": "0652-000",
       "name": "Chesnaught",
       "showdownId": "chesnaught"
@@ -763,6 +857,11 @@
       "formId": "0658-000",
       "name": "Greninja",
       "showdownId": "greninja"
+    },
+    {
+      "formId": "0658-001",
+      "name": "Greninja (Battle Bond)",
+      "showdownId": "greninjabond"
     },
     {
       "formId": "0660-000",
@@ -787,8 +886,7 @@
     {
       "formId": "0670-005",
       "name": "Floette",
-      "showdownId": "floetteeternal",
-      "battleDataName": "Floette Form 5"
+      "showdownId": "floetteeternal"
     },
     {
       "formId": "0671-000",
@@ -1086,6 +1184,11 @@
       "showdownId": "toxtricity"
     },
     {
+      "formId": "0849-001",
+      "name": "Toxtricity (Low Key Form)",
+      "showdownId": "toxtricitylowkey"
+    },
+    {
       "formId": "0853-000",
       "name": "Grapploct",
       "showdownId": "grapploct"
@@ -1161,6 +1264,16 @@
       "showdownId": "dragapult"
     },
     {
+      "formId": "0894-000",
+      "name": "Regieleki",
+      "showdownId": "regieleki"
+    },
+    {
+      "formId": "0895-000",
+      "name": "Regidrago",
+      "showdownId": "regidrago"
+    },
+    {
       "formId": "0899-000",
       "name": "Wyrdeer",
       "showdownId": "wyrdeer"
@@ -1213,8 +1326,7 @@
     {
       "formId": "0925-001",
       "name": "Maushold",
-      "showdownId": "mausholdfour",
-      "battleDataName": "Maushold Form 1"
+      "showdownId": "mausholdfour"
     },
     {
       "formId": "0930-000",
@@ -1229,8 +1341,7 @@
     {
       "formId": "0931-002",
       "name": "Squawkabilly",
-      "showdownId": "squawkabillyyellow",
-      "battleDataName": "Squawkabilly Form 2"
+      "showdownId": "squawkabillyyellow"
     },
     {
       "formId": "0934-000",
@@ -1256,6 +1367,11 @@
       "formId": "0943-000",
       "name": "Mabosstiff",
       "showdownId": "mabosstiff"
+    },
+    {
+      "formId": "0945-000",
+      "name": "Grafaiai",
+      "showdownId": "grafaiai"
     },
     {
       "formId": "0952-000",
@@ -1291,6 +1407,31 @@
       "formId": "0972-000",
       "name": "Houndstone",
       "showdownId": "houndstone"
+    },
+    {
+      "formId": "0973-000",
+      "name": "Flamigo",
+      "showdownId": "flamigo"
+    },
+    {
+      "formId": "0977-000",
+      "name": "Dondozo",
+      "showdownId": "dondozo"
+    },
+    {
+      "formId": "0978-000",
+      "name": "Tatsugiri (Curly Form)",
+      "showdownId": "tatsugiri"
+    },
+    {
+      "formId": "0978-001",
+      "name": "Tatsugiri (Droopy Form)",
+      "showdownId": "tatsugiridroopy"
+    },
+    {
+      "formId": "0978-002",
+      "name": "Tatsugiri (Stretchy Form)",
+      "showdownId": "tatsugiristretchy"
     },
     {
       "formId": "0979-000",
@@ -1495,6 +1636,11 @@
       "stone": "Feraligite"
     },
     {
+      "baseShowdownId": "floetteeternal",
+      "megaName": "Mega Floette",
+      "stone": "Floettite"
+    },
+    {
       "baseShowdownId": "froslass",
       "megaName": "Mega Froslass",
       "stone": "Froslassite"
@@ -1550,6 +1696,11 @@
       "stone": "Greninjite"
     },
     {
+      "baseShowdownId": "greninjabond",
+      "megaName": "Mega Greninja",
+      "stone": "Greninjite"
+    },
+    {
       "baseShowdownId": "gyarados",
       "megaName": "Mega Gyarados",
       "stone": "Gyaradosite"
@@ -1558,6 +1709,11 @@
       "baseShowdownId": "hawlucha",
       "megaName": "Mega Hawlucha",
       "stone": "Hawluchanite"
+    },
+    {
+      "baseShowdownId": "heatran",
+      "megaName": "Mega Heatran",
+      "stone": "Heatranite"
     },
     {
       "baseShowdownId": "heracross",
@@ -1573,6 +1729,16 @@
       "baseShowdownId": "kangaskhan",
       "megaName": "Mega Kangaskhan",
       "stone": "Kangaskhanite"
+    },
+    {
+      "baseShowdownId": "latias",
+      "megaName": "Mega Latias",
+      "stone": "Latiasite"
+    },
+    {
+      "baseShowdownId": "latios",
+      "megaName": "Mega Latios",
+      "stone": "Latiosite"
     },
     {
       "baseShowdownId": "lopunny",
@@ -1723,6 +1889,21 @@
       "baseShowdownId": "swampert",
       "megaName": "Mega Swampert",
       "stone": "Swampertite"
+    },
+    {
+      "baseShowdownId": "tatsugiri",
+      "megaName": "Mega Tatsugiri",
+      "stone": "Tatsugirinite"
+    },
+    {
+      "baseShowdownId": "tatsugiridroopy",
+      "megaName": "Mega Tatsugiri",
+      "stone": "Tatsugirinite"
+    },
+    {
+      "baseShowdownId": "tatsugiristretchy",
+      "megaName": "Mega Tatsugiri",
+      "stone": "Tatsugirinite"
     },
     {
       "baseShowdownId": "tyranitar",

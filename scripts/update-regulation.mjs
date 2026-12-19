@@ -4,17 +4,13 @@ import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Dex } from '@pkmn/dex';
 
-// The script does not discover new regulations — update this block when one is announced.
-const REGULATION = {
-	id: 'M-C',
-	startsAt: '2026-09-09T02:00:00.000Z',
-	endsAt: '2026-12-02T01:59:00.000Z'
-};
-const NOTICE_URL =
-	process.env.REGULATION_NOTICE_URL ?? 'https://champions-news.pokemon-home.com/en/page/816.html';
-const ELIGIBLE_URL =
-	process.env.ELIGIBLE_POKEMON_URL ??
-	'https://web-view.app.pokemonchampions.jp/battle/pages/events/rs178713870219xeaaio/en/pokemon.html';
+// The current regulation is discovered from the official news feed: every "Regulation Set
+// <id>" notice still listed there is read for its duration and eligibility link, and the one
+// in force now is used. REGULATION_NOTICE_URL pins a single notice instead (for testing).
+const NEWS_BASE_URL = 'https://champions-news.pokemon-home.com/en/';
+const NEWS_FEED_URL = `${NEWS_BASE_URL}json/list.json`;
+const REGULATIONS_INFO_KIND = 12;
+const NOTICE_URL_OVERRIDE = process.env.REGULATION_NOTICE_URL;
 const API_URL = 'https://championsbattledata.com/api';
 const OUTPUT = resolve('src/lib/data/current-regulation.json');
 const MOVE_OUTPUT = resolve('src/lib/data/move-metadata.json');
@@ -130,13 +126,128 @@ export function similarity(a, b) {
 	return common * 10 - Math.abs(left.length - right.length);
 }
 
+const MONTHS = [
+	'january',
+	'february',
+	'march',
+	'april',
+	'may',
+	'june',
+	'july',
+	'august',
+	'september',
+	'october',
+	'november',
+	'december'
+];
+
+/** Parses the notice's "Wednesday, December 2, 2026, at 02:00 UTC" into an ISO timestamp. */
+export function parseNoticeDate(text) {
+	const match =
+		/^(?:[A-Za-z]+,\s*)?([A-Za-z]+)\s+(\d{1,2}),\s*(\d{4}),?\s+at\s+(\d{1,2}):(\d{2})\s+UTC$/.exec(
+			text.trim()
+		);
+	const month = match ? MONTHS.indexOf(match[1].toLowerCase()) : -1;
+	if (!match || month < 0) throw new Error(`Unrecognised notice date: "${text.trim()}".`);
+	const [, , day, year, hour, minute] = match.map(Number);
+	return new Date(Date.UTC(year, month, day, hour, minute)).toISOString();
+}
+
+/** The "Regulation Set <id>" notices the official news feed still lists. */
+export function regulationNotices(feed, now = new Date()) {
+	if (!Array.isArray(feed?.data)) throw new Error('Official news feed has no data array.');
+	return (
+		feed.data
+			.filter((item) => Number(item.infoKind) === REGULATIONS_INFO_KIND)
+			.map((item) => ({ item, match: /^Regulation Set ([A-Z0-9]+-[A-Z0-9]+)\b/.exec(item.title) }))
+			.filter(({ match }) => match)
+			// The feed's endAt is when the article stops being listed (the regulation's end, so
+			// far); expired notices are skipped so a changed layout in an old one can't block.
+			.filter(({ item }) => !item.endAt || Number(item.endAt) * 1000 > now.getTime())
+			.map(({ item, match }) => ({
+				id: match[1],
+				url: new URL(String(item.link), NEWS_BASE_URL).href
+			}))
+	);
+}
+
+/** Reads the regulation's id, duration and eligibility list link from its official notice. */
+export function parseNotice(html) {
+	const title = /class="article-title">\s*Regulation Set ([A-Z0-9]+-[A-Z0-9]+)\b/.exec(html);
+	if (!title) throw new Error('Notice has no "Regulation Set" article title.');
+	const id = title[1];
+	const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	const duration = new RegExp(
+		`<h1>\\s*Regulation Set ${escaped} Duration\\s*</h1>\\s*([^<]+?)\\s+to\\s+([^<]+?)\\s*<`
+	).exec(html);
+	if (!duration) throw new Error(`Notice for ${id} has no recognisable duration.`);
+	const startsAt = parseNoticeDate(duration[1]);
+	const endsAt = parseNoticeDate(duration[2]);
+	if (startsAt >= endsAt) throw new Error(`Notice for ${id} ends before it starts.`);
+	const links = [
+		...new Set(
+			[
+				...html.matchAll(
+					/href="(https:\/\/web-view\.app\.pokemonchampions\.jp\/battle\/pages\/events\/[A-Za-z0-9]+\/en\/pokemon\.html)"/g
+				)
+			].map((match) => match[1])
+		)
+	];
+	if (links.length !== 1)
+		throw new Error(`Notice for ${id} links ${links.length} eligible Pokémon lists, expected 1.`);
+	if (!html.includes('Duplicate held items'))
+		throw new Error(`Notice for ${id} no longer states the duplicate held item rule.`);
+	return { id, startsAt, endsAt, eligibleUrl: links[0] };
+}
+
+/** Picks the one regulation in force at `now`, and reports any announced to start later. */
+export function selectRegulation(regulations, now = new Date()) {
+	const time = now.getTime();
+	const current = regulations.filter(
+		(regulation) =>
+			new Date(regulation.startsAt).getTime() <= time &&
+			time < new Date(regulation.endsAt).getTime()
+	);
+	if (current.length !== 1)
+		throw new Error(
+			current.length
+				? `Several regulations claim to be in force: ${current.map((regulation) => regulation.id).join(', ')}.`
+				: `No listed regulation notice is in force at ${now.toISOString()}.`
+		);
+	const upcoming = regulations
+		.filter((regulation) => new Date(regulation.startsAt).getTime() > time)
+		.sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+	return { current: current[0], upcoming };
+}
+
 export function extractEligible(html) {
 	const match = html.match(/const pokemons = (\[.*?\]);const noPrefix/s);
 	if (!match) throw new Error('Official eligibility array was not found.');
 	const rows = JSON.parse(match[1]);
 	if (!Array.isArray(rows) || rows.length < 100)
 		throw new Error(`Implausible eligible roster size: ${rows.length}.`);
-	return rows.map(([formId, enabled, name]) => ({ formId, enabled, name }));
+	const parsed = rows.map(([formId, enabled, name]) => ({ formId, enabled, name }));
+	// Every row seen so far is enabled (1). What any other value means is unknown, so fail
+	// closed rather than guess whether such a form is eligible.
+	const unexpected = parsed.filter((row) => row.enabled !== 1);
+	if (unexpected.length)
+		throw new Error(
+			`Unexpected eligibility flag on ${unexpected.map((row) => `${row.formId} (${row.enabled})`).join(', ')}.`
+		);
+	const malformed = parsed.filter(
+		(row) => !/^\d{4}-\d{3}$/.test(String(row.formId)) || typeof row.name !== 'string'
+	);
+	if (malformed.length)
+		throw new Error(`Malformed eligibility rows: ${JSON.stringify(malformed.slice(0, 3))}.`);
+	return parsed;
+}
+
+function expectedFormShowdownId(candidates, formIndex) {
+	if (!candidates.length) return null;
+	const base = dex.species.get(candidates[0].species.baseSpecies);
+	const forme = base.formeOrder?.[formIndex];
+	if (!forme) return null;
+	return base.cosmeticFormes?.includes(forme) ? base.id : dex.species.get(forme).id;
 }
 
 export function matchRoster(official, index) {
@@ -162,9 +273,22 @@ export function matchRoster(official, index) {
 	const eligiblePokemon = official.map((row) => {
 		const number = Number(row.formId.slice(0, 4));
 		const formIndex = Number(row.formId.slice(5));
-		const candidates = (byNumber.get(number) ?? []).filter(
+		let candidates = (byNumber.get(number) ?? []).filter(
 			({ entry }) => !used.has(entry.showdownId)
 		);
+		// Showdown's formeOrder lists a species' formes in the game's form-index order (the
+		// official "-00n" suffix), and agrees for every multi-form species seen so far. It
+		// decides the form when it has one: official names alone can't ("Maushold" is
+		// 0925-001, Family of Four; "Squawkabilly" is both -000 and -002). Cosmetic formes
+		// share the base's battle data, so they resolve to the base ID.
+		const expectedId = expectedFormShowdownId(candidates, formIndex);
+		if (expectedId) {
+			candidates = candidates.filter(({ species }) => species.id === expectedId);
+			if (!candidates.length) {
+				unmatched.push({ ...row, reason: `Battle Data has no ${expectedId} entry` });
+				return null;
+			}
+		}
 		if (!candidates.length) {
 			unmatched.push(row);
 			return null;
@@ -241,10 +365,36 @@ async function fetchText(url) {
 	return response.text();
 }
 
+async function loadRegulations() {
+	const noticeUrls = NOTICE_URL_OVERRIDE
+		? [NOTICE_URL_OVERRIDE]
+		: regulationNotices(JSON.parse(await fetchText(NEWS_FEED_URL))).map((notice) => notice.url);
+	if (!noticeUrls.length)
+		throw new Error('The official news feed lists no current regulation notice.');
+	return Promise.all(
+		noticeUrls.map(async (url) => {
+			const html = await fetchText(url);
+			try {
+				return { ...parseNotice(html), noticeUrl: url, noticeHtml: html };
+			} catch (error) {
+				throw new Error(`${url}: ${error instanceof Error ? error.message : error}`, {
+					cause: error
+				});
+			}
+		})
+	);
+}
+
 async function main() {
-	const [noticeHtml, eligibleHtml, apiText] = await Promise.all([
-		fetchText(NOTICE_URL),
-		fetchText(ELIGIBLE_URL),
+	const { current: regulation, upcoming } = selectRegulation(await loadRegulations());
+	const noticeHtml = regulation.noticeHtml;
+	// The manifest's rules below are fixed; fail if the notice stops stating the ones that
+	// aren't otherwise checked, rather than publish rules that no longer apply.
+	for (const text of ['only one time per battle'])
+		if (!noticeHtml.includes(text))
+			throw new Error(`The ${regulation.id} notice no longer says "${text}"; review the rules.`);
+	const [eligibleHtml, apiText] = await Promise.all([
+		fetchText(regulation.eligibleUrl),
 		fetchText(API_URL)
 	]);
 	const index = withResolvedShowdownIds(JSON.parse(apiText));
@@ -269,12 +419,12 @@ async function main() {
 		previous?.sourceHashes?.eligiblePokemon === sourceHashes.eligiblePokemon;
 	const manifest = {
 		schemaVersion: 1,
-		id: REGULATION.id,
-		title: `Regulation Set ${REGULATION.id}`,
-		startsAt: REGULATION.startsAt,
-		endsAt: REGULATION.endsAt,
+		id: regulation.id,
+		title: `Regulation Set ${regulation.id}`,
+		startsAt: regulation.startsAt,
+		endsAt: regulation.endsAt,
 		verifiedAt: unchangedSources ? previous.verifiedAt : new Date().toISOString(),
-		sources: { notice: NOTICE_URL, eligiblePokemon: ELIGIBLE_URL },
+		sources: { notice: regulation.noticeUrl, eligiblePokemon: regulation.eligibleUrl },
 		sourceHashes,
 		formats: {
 			Singles: { minimumTeamSize: 3, maximumTeamSize: 6, bringSize: 3 },
@@ -291,12 +441,6 @@ async function main() {
 		megaEvolutions: megaRules(index, ids)
 	};
 
-	if (
-		!noticeHtml.includes(`Regulation Set ${REGULATION.id}`) ||
-		!noticeHtml.includes('Duplicate held items')
-	) {
-		throw new Error(`Required ${REGULATION.id} rule text was not found in the official notice.`);
-	}
 	if (manifest.megaEvolutions.length < 20)
 		throw new Error(`Implausible Mega roster size: ${manifest.megaEvolutions.length}.`);
 
@@ -364,7 +508,10 @@ async function main() {
 	].sort();
 	await writeFile(ITEM_OUTPUT, `${JSON.stringify(heldItems, null, 2)}\n`);
 	const unmatchedReport = unmatched.length
-		? `\n## Left out: no reliable Battle Data match\n\n${unmatched.map((row) => `- ${row.formId} ${row.name}`).join('\n')}\n`
+		? `\n## Left out: no reliable Battle Data match\n\n${unmatched.map((row) => `- ${row.formId} ${row.name}${row.reason ? ` (${row.reason})` : ''}`).join('\n')}\n`
+		: '';
+	const upcomingReport = upcoming.length
+		? `\n## Announced, not yet in force\n\n${upcoming.map((next) => `- ${next.id} from ${next.startsAt} (${next.noticeUrl})`).join('\n')}\n`
 		: '';
 	const collisionReport = index.collisions.length
 		? `\n## Battle Data entries claiming the same form\n\n${index.collisions
@@ -376,10 +523,13 @@ async function main() {
 		: '';
 	await writeFile(
 		REPORT,
-		`# Regulation validation\n\n- Regulation: ${manifest.id}\n- Eligible forms: ${eligiblePokemon.length} of ${official.length}\n- Mega forms: ${manifest.megaEvolutions.length}\n- Resolved moves: ${moveNames.length}\n- Resolved abilities: ${abilityNames.length}\n- Reviewed held items: ${heldItems.length}\n- Verified: ${manifest.verifiedAt}\n${unmatchedReport}${collisionReport}`
+		`# Regulation validation\n\n- Regulation: ${manifest.id}\n- Eligible forms: ${eligiblePokemon.length} of ${official.length}\n- Mega forms: ${manifest.megaEvolutions.length}\n- Resolved moves: ${moveNames.length}\n- Resolved abilities: ${abilityNames.length}\n- Reviewed held items: ${heldItems.length}\n- Verified: ${manifest.verifiedAt}\n${upcomingReport}${unmatchedReport}${collisionReport}`
 	);
 	for (const row of unmatched)
-		console.warn(`Left out (no reliable Battle Data match): ${row.formId} ${row.name}`);
+		console.warn(
+			`Left out (no reliable Battle Data match): ${row.formId} ${row.name}${row.reason ? ` (${row.reason})` : ''}`
+		);
+	for (const next of upcoming) console.log(`Announced: ${next.id} from ${next.startsAt}.`);
 	console.log(
 		`Validated ${manifest.id}: ${eligiblePokemon.length} forms, ${manifest.megaEvolutions.length} Mega forms.`
 	);

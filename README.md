@@ -31,9 +31,11 @@ what's actually being played.
   visitor's browser.
 - **`src/lib/data/current-regulation.json`** — the reviewed regulation manifest (eligible Pokémon,
   Mega Evolution → stone mapping, format rules) that everything else is filtered against.
-- **`scripts/update-regulation.mjs`** — scrapes the official regulation notice and eligibility
-  list, reconciles them against the Battle Data index, and only writes a new manifest after strict
-  validation succeeds. The scheduled GitHub Actions workflow
+- **`scripts/update-regulation.mjs`** — finds the regulation in force from the official news feed
+  (`champions-news.pokemon-home.com/en/json/list.json`, "Regulations" notices), reads its dates and
+  eligibility list from the notice, reconciles them against the Battle Data index, and only writes
+  a new manifest after strict validation succeeds. Nothing needs editing when a new regulation is
+  announced; set `REGULATION_NOTICE_URL` to read one specific notice instead. The scheduled GitHub Actions workflow
   (`.github/workflows/regulation-update.yml`) runs this and opens a pull request for human review —
   it never deploys a scraped regulation directly.
 
