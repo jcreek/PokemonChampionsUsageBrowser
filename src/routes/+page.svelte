@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { base } from '$app/paths';
+	import { base, resolve } from '$app/paths';
+	import { withFormat } from '$lib/links';
 	import { browser } from '$app/environment';
 	import { Search, RefreshCw, AlertCircle, ArrowUpDown } from '@lucide/svelte';
 	import manifestJson from '$lib/data/current-regulation.json';
@@ -107,7 +108,7 @@
 	}
 
 	function goToPokemon(entry: PokemonRecord) {
-		goto(`/pokemon/${entry.showdownId}?format=${format}`);
+		goto(withFormat(resolve('/pokemon/[showdownId]', { showdownId: entry.showdownId }), format));
 	}
 </script>
 
@@ -211,7 +212,13 @@
 						<tr class="row-link" tabindex="0" onclick={() => goToPokemon(entry)}>
 							<td class="position">{entry.usage.position ? `#${entry.usage.position}` : '—'}</td>
 							<td>
-								<a class="identity" href={`${base}/pokemon/${entry.showdownId}?format=${format}`}>
+								<a
+									class="identity"
+									href={withFormat(
+										resolve('/pokemon/[showdownId]', { showdownId: entry.showdownId }),
+										format
+									)}
+								>
 									<img
 										src={entry.sprite || SPRITE_FALLBACK}
 										alt=""

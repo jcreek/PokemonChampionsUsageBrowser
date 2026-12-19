@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { withFormat } from '$lib/links';
 	import AbilityFinder from '$lib/components/AbilityFinder.svelte';
 	import type { PokemonRecord } from '$lib/types';
 	import type { PageProps } from './$types';
@@ -7,7 +9,9 @@
 	let { data }: PageProps = $props();
 
 	function openPokemon(entry: PokemonRecord) {
-		goto(`/pokemon/${entry.showdownId}?format=${data.format}`);
+		goto(
+			withFormat(resolve('/pokemon/[showdownId]', { showdownId: entry.showdownId }), data.format)
+		);
 	}
 </script>
 

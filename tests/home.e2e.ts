@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { appUrl, BASE_PATH } from './base-path';
 
 const emptyUsage = {
 	position: null,
@@ -97,12 +98,12 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('explores the current field and opens a Pokémon detail page', async ({ page }) => {
-	await page.goto('/');
+	await page.goto(`${BASE_PATH}/`);
 	await expect(page.getByRole('heading', { name: 'Explore the doubles field.' })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Mawile' })).toBeVisible();
 
 	await page.getByRole('link', { name: 'Mawile' }).click();
-	await expect(page).toHaveURL(/\/pokemon\/mawile/);
+	await expect(page).toHaveURL(appUrl('/pokemon/mawile'));
 	await expect(page.getByRole('heading', { name: 'Mawile', exact: true })).toBeVisible();
 	await expect(page.getByText("This Pokemon's Attack is doubled.")).toBeVisible();
 
@@ -112,14 +113,14 @@ test('explores the current field and opens a Pokémon detail page', async ({ pag
 	await expect(statsPanel.getByText('+50')).toBeVisible();
 
 	await page.getByRole('link', { name: 'Back to the field' }).click();
-	await expect(page).toHaveURL(/^[^?]*\/(\?.*)?$/);
+	await expect(page).toHaveURL(appUrl('/'));
 });
 
 test('returns to the field on Escape, mirroring the old drawer close', async ({ page }) => {
-	await page.goto('/pokemon/mawile');
+	await page.goto(`${BASE_PATH}/pokemon/mawile`);
 	await expect(page.getByRole('heading', { name: 'Mawile', exact: true })).toBeVisible();
 	await page.keyboard.press('Escape');
-	await expect(page).toHaveURL(/^[^?]*\/(\?.*)?$/);
+	await expect(page).toHaveURL(appUrl('/'));
 });
 
 test('shows the Mega Stone as ranked-but-not-top rather than blank when it is not the top item', async ({
@@ -135,12 +136,23 @@ test('shows the Mega Stone as ranked-but-not-top rather than blank when it is no
 			])
 		})
 	);
-	await page.goto('/');
+	await page.goto(`${BASE_PATH}/`);
 	await expect(page.getByRole('cell', { name: 'Ranked #2' })).toBeVisible();
 });
 
+test('opens a Pokémon from anywhere on its dashboard row, keeping the base path', async ({
+	page
+}) => {
+	await page.goto(`${BASE_PATH}/?format=Singles`);
+	// The row's own click handler (not the name link) navigates with goto().
+	await page.locator('tr.row-link', { hasText: 'Mawile' }).locator('td.position').click();
+	await expect(page).toHaveURL(appUrl('/pokemon/mawile'));
+	await expect(page).toHaveURL(/format=Singles/);
+	await expect(page.getByRole('heading', { name: 'Mawile', exact: true })).toBeVisible();
+});
+
 test('switches battle formats and carries the format across navigation', async ({ page }) => {
-	await page.goto('/');
+	await page.goto(`${BASE_PATH}/`);
 	await page.getByLabel('Format').selectOption('Singles');
 	await expect(page).toHaveURL(/format=Singles/);
 	await expect(page.getByRole('heading', { name: 'Explore the singles field.' })).toBeVisible();
@@ -151,7 +163,7 @@ test('switches battle formats and carries the format across navigation', async (
 });
 
 test('browses moves and follows a learner to its detail page', async ({ page }) => {
-	await page.goto('/moves');
+	await page.goto(`${BASE_PATH}/moves`);
 	await expect(page.getByRole('heading', { name: 'Find who can learn a move.' })).toBeVisible();
 	await expect(page.getByText('4 moves')).toBeVisible();
 
@@ -164,11 +176,11 @@ test('browses moves and follows a learner to its detail page', async ({ page }) 
 	await expect(page.getByText('1 matching Pokémon')).toBeVisible();
 
 	await page.getByRole('button', { name: 'Mawile' }).click();
-	await expect(page).toHaveURL(/\/pokemon\/mawile/);
+	await expect(page).toHaveURL(appUrl('/pokemon/mawile'));
 });
 
 test('browses abilities and follows a holder to its detail page', async ({ page }) => {
-	await page.goto('/abilities');
+	await page.goto(`${BASE_PATH}/abilities`);
 	await expect(page.getByRole('heading', { name: 'Find who has an ability.' })).toBeVisible();
 	await page.getByPlaceholder('Search abilities by name or effect').fill('Intimidate');
 	// "Intimidate" also appears inside other abilities' descriptions (what they're immune
@@ -178,7 +190,7 @@ test('browses abilities and follows a holder to its detail page', async ({ page 
 		.filter({ has: page.getByText('Intimidate', { exact: true }) })
 		.click();
 	await page.getByRole('button', { name: 'Mawile' }).click();
-	await expect(page).toHaveURL(/\/pokemon\/mawile/);
+	await expect(page).toHaveURL(appUrl('/pokemon/mawile'));
 });
 
 test('shows a distinct error with retry when usage data fails to load, and recovers', async ({
@@ -199,7 +211,7 @@ test('shows a distinct error with retry when usage data fails to load, and recov
 			}
 		});
 	});
-	await page.goto('/pokemon/mawile');
+	await page.goto(`${BASE_PATH}/pokemon/mawile`);
 
 	await expect(page.getByText("Couldn't load usage data.")).toBeVisible();
 	await expect(page.getByText('No ladder data yet')).toHaveCount(0);
@@ -212,7 +224,7 @@ test('shows a distinct error with retry when usage data fails to load, and recov
 test('shows an empty state when filters match nothing, with a way to clear them', async ({
 	page
 }) => {
-	await page.goto('/');
+	await page.goto(`${BASE_PATH}/`);
 	await page.getByLabel('Search Pokémon').fill('nonexistent-species');
 	await expect(page.getByRole('heading', { name: 'No Pokémon match these filters' })).toBeVisible();
 	await page.getByRole('button', { name: 'Clear filters' }).click();
@@ -223,7 +235,7 @@ test('sorts by a usage column', async ({ page }) => {
 	await page.route('**/api/pokemon/*.json', (route) =>
 		route.fulfill({ json: rosterFixture([mawile, garchomp]) })
 	);
-	await page.goto('/');
+	await page.goto(`${BASE_PATH}/`);
 	const firstRow = () => page.locator('tbody tr').first();
 	await expect(firstRow()).toContainText('Garchomp'); // position 1 sorts first by default
 
@@ -234,7 +246,7 @@ test('sorts by a usage column', async ({ page }) => {
 });
 
 test('falls back to a placeholder sprite instead of a broken image', async ({ page }) => {
-	await page.goto('/pokemon/mawile');
+	await page.goto(`${BASE_PATH}/pokemon/mawile`);
 	const statsPanel = page.locator('.stat-panel');
 	// Mega Mawile's fixture sprite is '' — this used to render <img src=""> (a broken-image
 	// glyph with no visual meaning); it should now show the placeholder instead.
@@ -245,7 +257,7 @@ test('falls back to a placeholder sprite instead of a broken image', async ({ pa
 
 test('keeps the primary workflow usable at a mobile viewport', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
-	await page.goto('/');
+	await page.goto(`${BASE_PATH}/`);
 	await expect(page.getByRole('heading', { name: 'Explore the doubles field.' })).toBeVisible();
 	const hasHorizontalOverflow = await page.evaluate(
 		() => document.documentElement.scrollWidth > window.innerWidth
