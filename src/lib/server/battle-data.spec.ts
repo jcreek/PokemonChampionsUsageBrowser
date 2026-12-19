@@ -1,9 +1,31 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getPokemon, getUsage, InvalidPokemonIdError } from './battle-data';
 
-// venusaur and mawile are real eligible-pokemon data from current-regulation.json (mawile
-// also has a real Mega Mawile / Mawilite rule there), so getPokemon's regulation-eligibility
-// and mega-evolution lookups don't need their own mocks.
+// The scheduled job regenerates current-regulation.json before running these tests, so they
+// must not depend on which Pokémon a real regulation happens to allow: pin a manifest here.
+vi.mock('$lib/data/current-regulation.json', async (importOriginal) => {
+	const { default: manifest } = await importOriginal<{
+		default: typeof import('$lib/data/current-regulation.json');
+	}>();
+	return {
+		default: {
+			...manifest,
+			eligiblePokemon: [
+				{ formId: '0003-000', name: 'Venusaur', showdownId: 'venusaur' },
+				{ formId: '0303-000', name: 'Mawile', showdownId: 'mawile' },
+				// A form Battle Data once listed only as "Tauros Form 1" (showdownId: null).
+				{
+					formId: '0128-001',
+					name: 'Tauros (Paldean Form (Combat Breed))',
+					showdownId: 'taurospaldeacombat',
+					battleDataName: 'Tauros Form 1'
+				}
+			],
+			megaEvolutions: [{ baseShowdownId: 'mawile', megaName: 'Mega Mawile', stone: 'Mawilite' }]
+		}
+	};
+});
+
 const ELIGIBLE_SHOWDOWN_ID = 'venusaur';
 
 function jsonResponse(body: unknown, ok = true) {
@@ -217,8 +239,8 @@ describe('battle-data', () => {
 	});
 
 	describe('forms Battle Data has not mapped to Showdown', () => {
-		// current-regulation.json maps 0128-001 to taurospaldeacombat via its Battle Data
-		// name "Tauros Form 1"; upstream still also lists a stale labelled entry for it.
+		// The pinned manifest maps 0128-001 to taurospaldeacombat via its Battle Data name
+		// "Tauros Form 1"; upstream also lists a stale labelled entry for it.
 		const unmappedIndex = {
 			generatedAt: '2026-09-13T00:00:00.000Z',
 			dataVersion: 'unmapped-forms',

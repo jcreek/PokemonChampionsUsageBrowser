@@ -545,6 +545,20 @@
     "accuracy": 100,
     "description": "Confuses the target."
   },
+  "Conversion": {
+    "type": "Normal",
+    "category": "Status",
+    "power": 0,
+    "accuracy": 100,
+    "description": "Changes user's type to match its first move."
+  },
+  "Conversion 2": {
+    "type": "Normal",
+    "category": "Status",
+    "power": 0,
+    "accuracy": 100,
+    "description": "Changes user's type to resist target's last move."
+  },
   "Copycat": {
     "type": "Normal",
     "category": "Status",
@@ -635,6 +649,13 @@
     "power": 75,
     "accuracy": 95,
     "description": "50% chance to lower the target's Defense by 1."
+  },
+  "Crush Grip": {
+    "type": "Normal",
+    "category": "Physical",
+    "power": 0,
+    "accuracy": 100,
+    "description": "More power the more HP the target has left."
   },
   "Curse": {
     "type": "Ghost",
@@ -727,6 +748,13 @@
     "accuracy": 100,
     "description": "Dives underwater turn 1, strikes turn 2."
   },
+  "Doodle": {
+    "type": "Normal",
+    "category": "Status",
+    "power": 0,
+    "accuracy": 100,
+    "description": "User and ally's Abilities become target's Ability."
+  },
   "Double Hit": {
     "type": "Normal",
     "category": "Physical",
@@ -789,6 +817,13 @@
     "power": 50,
     "accuracy": 100,
     "description": "Hits twice. Doubles: Tries to hit each foe once."
+  },
+  "Dragon Energy": {
+    "type": "Dragon",
+    "category": "Special",
+    "power": 150,
+    "accuracy": 100,
+    "description": "Less power as user's HP decreases. Hits foe(s)."
   },
   "Dragon Pulse": {
     "type": "Dragon",
@@ -1826,6 +1861,13 @@
     "accuracy": 100,
     "description": "100% chance to lower the target's Attack by 1."
   },
+  "Luster Purge": {
+    "type": "Psychic",
+    "category": "Special",
+    "power": 95,
+    "accuracy": 100,
+    "description": "50% chance to lower the target's Sp. Def by 1."
+  },
   "Mach Punch": {
     "type": "Fighting",
     "category": "Physical",
@@ -1846,6 +1888,13 @@
     "power": 0,
     "accuracy": 100,
     "description": "For 5 turns, all held items have no effect."
+  },
+  "Magma Storm": {
+    "type": "Fire",
+    "category": "Special",
+    "power": 100,
+    "accuracy": 75,
+    "description": "Traps and damages the target for 4-5 turns."
   },
   "Magnet Rise": {
     "type": "Electric",
@@ -1958,6 +2007,13 @@
     "power": 0,
     "accuracy": 100,
     "description": "If hit by special attack, returns double damage."
+  },
+  "Mist Ball": {
+    "type": "Psychic",
+    "category": "Special",
+    "power": 95,
+    "accuracy": 100,
+    "description": "50% chance to lower the target's Sp. Atk by 1."
   },
   "Misty Explosion": {
     "type": "Fairy",
@@ -2091,6 +2147,13 @@
     "power": 0,
     "accuracy": 100,
     "description": "Traps target, lowers Def and SpD by 1 each turn."
+  },
+  "Order Up": {
+    "type": "Dragon",
+    "category": "Physical",
+    "power": 80,
+    "accuracy": 100,
+    "description": "Curly|Droopy|Stretchy eaten: +1 Atk|Def|Spe."
   },
   "Outrage": {
     "type": "Dragon",
@@ -3218,6 +3281,13 @@
     "power": 110,
     "accuracy": 70,
     "description": "30% chance to paralyze. Can't miss in rain."
+  },
+  "Thunder Cage": {
+    "type": "Electric",
+    "category": "Special",
+    "power": 80,
+    "accuracy": 90,
+    "description": "Traps and damages the target for 4-5 turns."
   },
   "Thunder Fang": {
     "type": "Electric",

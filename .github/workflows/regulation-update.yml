@@ -9,6 +9,8 @@ permissions:
   contents: write
   pull-requests: write
   issues: write
+  # Lets the keep-alive step re-enable the scheduled workflows (see below).
+  actions: write
 
 jobs:
   update:
@@ -30,13 +32,38 @@ jobs:
         run: |
           if git diff --quiet; then exit 0; fi
           branch="automation/current-regulation"
+          regulation=$(node -p "require('./src/lib/data/current-regulation.json').id")
+          title="Review Pokémon Champions regulation $regulation"
+          {
+            echo "Automated candidate generated from the official regulation notice and eligibility page. Review the manifest diff and this validation report before merging."
+            echo
+            sed 's/^# /### /' artifacts/regulation-validation.md
+          } > "$RUNNER_TEMP/pr-body.md"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B "$branch"
           git add src/lib/data/current-regulation.json src/lib/data/move-metadata.json src/lib/data/ability-metadata.json src/lib/data/held-items.json artifacts/regulation-validation.md
-          git commit -m "chore: refresh current regulation"
-          git push --force-with-lease origin "$branch"
-          gh pr view "$branch" >/dev/null 2>&1 || gh pr create --base main --head "$branch" --title "Review current Pokémon Champions regulation" --body "Automated candidate generated from the official regulation notice and eligibility page. Review the manifest diff and validation report before merging."
+          git commit -m "chore: refresh regulation $regulation"
+          # The branch is rebuilt from main on every run and only this job writes to it. A
+          # lease would need a remote-tracking ref the shallow checkout doesn't fetch, so it
+          # would reject every update after the first.
+          git push --force origin "$branch"
+          # Only an open PR counts: `gh pr view <branch>` also finds merged ones, which would
+          # stop any new PR being opened once the first had been merged.
+          pr=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number')
+          if [ -n "$pr" ]; then
+            gh pr edit "$pr" --title "$title" --body-file "$RUNNER_TEMP/pr-body.md"
+          else
+            gh pr create --base main --head "$branch" --title "$title" --body-file "$RUNNER_TEMP/pr-body.md"
+          fi
+      - name: Close resolved failure issue
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for issue in $(gh issue list --state open --search "\"Current regulation validation failed\" in:title" --json number --jq '.[].number'); do
+            gh issue close "$issue" --comment "Resolved by $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID."
+          done
       - name: Report validation failure
         if: failure()
         env:
@@ -44,3 +71,15 @@ jobs:
         run: |
           title="Current regulation validation failed"
           gh issue list --state open --search "$title in:title" --json number --jq '.[0].number' | grep -q . || gh issue create --title "$title" --body "The scheduled regulation check failed. Inspect workflow run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. The deployed application will continue to fail closed after the reviewed manifest expires."
+      # GitHub disables scheduled workflows in a public repository after 60 days without
+      # activity, which is how both stopped in November 2026. Re-enabling them through the API
+      # each day keeps them running however long main goes untouched.
+      - name: Keep scheduled workflows enabled
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for workflow in regulation-update.yml deploy.yml; do
+            gh api --method PUT "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/enable"
+          done
