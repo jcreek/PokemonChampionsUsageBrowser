@@ -5,7 +5,7 @@
 	import { base, resolve } from '$app/paths';
 	import { withFormat } from '$lib/links';
 	import { page } from '$app/state';
-	import { ChevronDown, Database, Radar, AlertCircle, ExternalLink } from '@lucide/svelte';
+	import { Database, Radar, AlertCircle, ExternalLink } from '@lucide/svelte';
 	import manifestJson from '$lib/data/current-regulation.json';
 	import type { BattleFormat, RegulationManifest } from '$lib/types';
 	import { regulationIsActive } from '$lib/regulation';
@@ -24,7 +24,9 @@
 	// right now", so the client clock is authoritative, recomputed on mount and
 	// whenever the tab regains focus (in case it's been open across a boundary).
 	let active = $state(regulationIsActive(manifest));
-	let generatedAt = $state('');
+	let generatedAt = $state<Date | null>(null);
+	let freshnessChecked = $state(false);
+	let ready = $state(false);
 	let dataStale = $state(false);
 
 	function setFormat(next: BattleFormat) {
@@ -43,15 +45,18 @@
 			const response = await fetch(`${base}/api/pokemon/${format}.json`);
 			if (!response.ok) return;
 			const result = await response.json();
-			generatedAt = result.generatedAt;
+			const timestamp = Date.parse(result.generatedAt);
+			if (Number.isFinite(timestamp)) generatedAt = new Date(timestamp);
 			dataStale = result.stale;
 		} catch {
-			// Left blank — the freshness bar just shows "Checking source…" until a
-			// page's own fetch succeeds.
+			// The timestamp is optional when the roster cannot be fetched.
+		} finally {
+			freshnessChecked = true;
 		}
 	}
 
 	onMount(() => {
+		ready = true;
 		refreshRegulationStatus();
 		refreshFreshness();
 		window.addEventListener('focus', refreshRegulationStatus);
@@ -63,17 +68,22 @@
 
 <div class="app-shell">
 	<header class="topbar">
-		<a class="brand" href={resolve('/')} aria-label="Champions Usage Browser home"
+		<a
+			class="brand"
+			href={withFormat(resolve('/'), format)}
+			aria-label="Champions Usage Browser home"
 			><span><Radar size={21} /></span>
 			<div><strong>Champions</strong><small>Usage Browser</small></div></a
 		>
 		<div class="header-controls">
 			<label class="format-control"
 				><span>Format</span><select
+					aria-label="Format"
+					disabled={!ready}
 					value={format}
 					onchange={(event) => setFormat(event.currentTarget.value as BattleFormat)}
 					><option>Doubles</option><option>Singles</option></select
-				><ChevronDown size={14} /></label
+				></label
 			>
 			<a
 				class:inactive={!active}
@@ -121,8 +131,10 @@
 			<Database size={16} /><span
 				><small>{dataStale ? 'Showing cached data' : 'Battle data refreshed'}</small><b
 					>{generatedAt
-						? new Date(generatedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
-						: 'Checking source…'}</b
+						? generatedAt.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
+						: freshnessChecked
+							? 'Timestamp unavailable'
+							: 'Checking source…'}</b
 				></span
 			>
 		</div>
@@ -172,6 +184,7 @@
 		outline: none;
 	}
 	main {
+		scroll-margin-top: 6rem;
 		width: min(90rem, 100%);
 		margin: 0 auto;
 		padding: clamp(1.25rem, 3vw, 2.5rem);
@@ -193,7 +206,6 @@
 		backdrop-filter: blur(16px);
 	}
 	.brand {
-		order: 1;
 		display: flex;
 		align-items: center;
 		gap: 0.65rem;
@@ -226,15 +238,14 @@
 		margin-top: 0.18rem;
 	}
 	.header-controls {
-		order: 3;
 		display: flex;
 		justify-content: flex-end;
 		align-items: center;
 		gap: 0.8rem;
 	}
 	.primary-nav {
-		order: 2;
 		display: flex;
+		justify-content: flex-end;
 		align-items: center;
 		gap: 1.4rem;
 	}
@@ -242,12 +253,14 @@
 		border: 0;
 		background: transparent;
 		color: var(--muted);
-		font-size: 0.76rem;
+		font-size: 0.9rem;
 		font-weight: 800;
 		text-decoration: none;
 	}
 	.primary-nav a.active {
-		color: var(--ink);
+		color: var(--accent-deep);
+		text-decoration: underline;
+		text-underline-offset: 0.35em;
 	}
 	.format-control {
 		position: relative;
@@ -266,7 +279,6 @@
 		font-weight: 800;
 	}
 	.format-control select {
-		appearance: none;
 		border: 0;
 		background: transparent;
 		padding-right: 1rem;
@@ -274,11 +286,6 @@
 		font-size: 0.72rem;
 		font-weight: 800;
 		color: var(--ink);
-	}
-	.format-control :global(svg) {
-		position: absolute;
-		right: 0.45rem;
-		pointer-events: none;
 	}
 	.regulation-pill {
 		display: flex;
@@ -329,6 +336,8 @@
 	.freshness-bar {
 		display: flex;
 		justify-content: flex-end;
+		width: min(90rem, 100%);
+		margin-inline: auto;
 		padding: 0.5rem clamp(1rem, 3vw, 2.5rem) 0;
 	}
 	.freshness {
@@ -389,7 +398,7 @@
 		.primary-nav {
 			grid-area: nav;
 			justify-content: center;
-			gap: 2rem;
+			gap: 1.5rem;
 		}
 	}
 	@media (max-width: 650px) {

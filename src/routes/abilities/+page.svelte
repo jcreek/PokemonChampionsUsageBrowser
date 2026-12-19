@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
+	import { profileFrom } from '$lib/browse-state';
 	import { resolve } from '$app/paths';
 	import { withFormat } from '$lib/links';
 	import AbilityFinder from '$lib/components/AbilityFinder.svelte';
@@ -8,8 +8,8 @@
 
 	let { data }: PageProps = $props();
 
-	function openPokemon(entry: PokemonRecord) {
-		goto(
+	function pokemonHref(entry: PokemonRecord) {
+		return profileFrom(
 			withFormat(resolve('/pokemon/[showdownId]', { showdownId: entry.showdownId }), data.format)
 		);
 	}
@@ -17,4 +17,4 @@
 
 <svelte:head><title>Abilities · Champions Usage Browser</title></svelte:head>
 
-<AbilityFinder pokemon={data.pokemon} onselect={openPokemon} />
+<AbilityFinder pokemon={data.pokemon} {pokemonHref} />

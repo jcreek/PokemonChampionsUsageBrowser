@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { goto } from '$app/navigation';
+	import { browseParam, profileFrom, updateBrowse } from '$lib/browse-state';
 	import { base, resolve } from '$app/paths';
 	import { withFormat } from '$lib/links';
 	import { browser } from '$app/environment';
@@ -10,8 +10,6 @@
 	import { TYPES } from '$lib/type-chart';
 	import { SPRITE_FALLBACK, useSpriteFallback } from '$lib/sprite-fallback';
 	import TypeBadge from '$lib/components/TypeBadge.svelte';
-	import Combobox from '$lib/components/Combobox.svelte';
-	import type { ComboboxOption } from '$lib/combobox-types';
 
 	const manifest = manifestJson as RegulationManifest;
 
@@ -51,22 +49,33 @@
 	let pokemon = $state<PokemonRecord[]>([]);
 	let loading = $state(true);
 	let loadError = $state('');
-	let query = $state('');
-	let megaOnly = $state(false);
-	let typeFilter = $state('');
-	let sort = $state<SortKey>('position');
-	let reversed = $state(false);
+	const query = browseParam('q');
+	let searchInput = $state<HTMLInputElement>();
+	const mega = browseParam('mega', '', ['1']);
+	const typeFilter = browseParam('type', '', TYPES);
+	const sortKeys = Object.keys(SORT_LABELS) as SortKey[];
+	const order = browseParam(
+		'sort',
+		'position',
+		sortKeys.flatMap((key) => [key, key + '-reverse'])
+	);
+	let sort = $derived(order.value.replace(/-reverse$/, '') as SortKey);
+	let reversed = $derived(order.value.endsWith('-reverse'));
 
-	const typeOptions: ComboboxOption[] = [
-		{ key: '', label: 'All types' },
-		...TYPES.map((type) => ({ key: type, label: type }))
-	];
+	function clearFilters() {
+		updateBrowse({ q: '', mega: '', type: '' });
+		searchInput?.focus();
+	}
+
+	function sortBy(key: SortKey) {
+		order.value = key === sort && !reversed ? key + '-reverse' : key;
+	}
 
 	let filteredPokemon = $derived.by(() => {
-		const needle = query.toLowerCase().trim();
+		const needle = query.value.toLowerCase().trim();
 		return pokemon
-			.filter((entry) => !megaOnly || entry.megaForms.length > 0)
-			.filter((entry) => !typeFilter || entry.types.includes(typeFilter))
+			.filter((entry) => !mega.value || entry.megaForms.length > 0)
+			.filter((entry) => !typeFilter.value || entry.types.some((type) => type === typeFilter.value))
 			.filter((entry) => !needle || entry.name.toLowerCase().includes(needle))
 			.sort((a, b) => {
 				const direction = reversed ? -1 : 1;
@@ -80,7 +89,9 @@
 				} else if (av !== bv) {
 					return (av - bv) * direction;
 				}
-				return (a.usage.position ?? 9999) - (b.usage.position ?? 9999);
+				return (
+					(a.usage.position ?? 9999) - (b.usage.position ?? 9999) || a.name.localeCompare(b.name)
+				);
 			});
 	});
 
@@ -134,8 +145,10 @@
 		return 'Not observed';
 	}
 
-	function goToPokemon(entry: PokemonRecord) {
-		goto(withFormat(resolve('/pokemon/[showdownId]', { showdownId: entry.showdownId }), format));
+	function pokemonHref(entry: PokemonRecord) {
+		return profileFrom(
+			withFormat(resolve('/pokemon/[showdownId]', { showdownId: entry.showdownId }), format)
+		);
 	}
 </script>
 
@@ -160,105 +173,69 @@
 		<button onclick={() => loadPokemon(format)}>Try again</button>
 	</div>
 {:else}
-	<section class="page-intro">
-		<div>
-			<p class="eyebrow">Current ranked battle evidence</p>
-			<h1>Explore the {format.toLowerCase()} field.</h1>
-			<p>
-				Compare what trainers are using. Positions, sets and teammate associations are descriptive —
-				not recommendations or win rates.
-			</p>
-		</div>
-	</section>
-
-	<section class="explore-toolbar">
-		<label class="search"
-			><Search size={17} /><input
-				bind:value={query}
-				placeholder="Search Pokémon"
-				aria-label="Search Pokémon"
-			/></label
+	<header class="page-intro"><h1>{format} Pokémon usage</h1></header>
+	<div class="browse-controls">
+		<label
+			>Search Pokémon<input type="search" bind:this={searchInput} bind:value={query.value} /></label
 		>
-		<div class="filters">
-			<button class:active={megaOnly} aria-pressed={megaOnly} onclick={() => (megaOnly = !megaOnly)}
-				><span class="mega-gem">M</span> Mega available</button
-			>
-			<Combobox
-				options={typeOptions}
-				value={typeFilter}
-				onselect={(key) => (typeFilter = key)}
-				placeholder="Filter by type"
-				ariaLabel="Filter by type"
-			/>
-			<label
-				><ArrowUpDown size={15} /><select
-					bind:value={sort}
-					onchange={() => (reversed = false)}
-					aria-label="Sort Pokémon"
-					>{#each Object.entries(SORT_LABELS) as [key, label]}<option value={key}>{label}</option
-						>{/each}</select
-				></label
-			>
-			<button
-				class="sort-direction"
-				aria-label="Reverse sort order"
-				aria-pressed={reversed}
-				title="Reverse sort order"
-				onclick={() => (reversed = !reversed)}
-				>{#if reversed}<ArrowUp size={15} />{:else}<ArrowDown
-						size={15}
-					/>{/if}{SORT_DIRECTION_LABELS[sort][reversed ? 1 : 0]}</button
-			>
-		</div>
-	</section>
-
-	<div class="results-meta">
-		<p><strong>{filteredPokemon.length}</strong> eligible Pokémon</p>
-		<p>Position is the in-game usage order for {format}.</p>
+		<label
+			>Pokémon type<select bind:value={typeFilter.value}>
+				<option value="">All types</option>
+				{#each TYPES as type}<option value={type}>{type}</option>{/each}
+			</select></label
+		>
+		<label class="browse-check"
+			><input
+				type="checkbox"
+				checked={mega.value === '1'}
+				onchange={(event) => (mega.value = event.currentTarget.checked ? '1' : '')}
+			/> Mega available</label
+		>
+		<label class="mobile-results"
+			>Sort by<select aria-label="Sort Pokémon" bind:value={order.value}>
+				{#each sortKeys as key}
+					<option value={key}>{SORT_LABELS[key]} · {SORT_DIRECTION_LABELS[key][0]}</option>
+					<option value={key + '-reverse'}
+						>{SORT_LABELS[key]} · {SORT_DIRECTION_LABELS[key][1]}</option
+					>
+				{/each}
+			</select></label
+		>
+		{#if query.value || typeFilter.value || mega.value}
+			<button type="button" onclick={clearFilters}>Clear filters</button>
+		{/if}
 	</div>
+	<p class="results-count" role="status">{filteredPokemon.length} eligible Pokémon</p>
 
 	{#if filteredPokemon.length === 0}
 		<div class="state-card">
 			<Search size={24} />
 			<h2>No Pokémon match these filters</h2>
 			<p>Try a different search term, type, or turn off "Mega available."</p>
-			<button
-				onclick={() => {
-					query = '';
-					megaOnly = false;
-					typeFilter = '';
-				}}>Clear filters</button
-			>
 		</div>
 	{:else}
 		<div class="table-scroll">
 			<table aria-label="Eligible Pokémon usage">
 				<thead>
 					<tr>
-						<th scope="col">#</th>
-						<th scope="col">Pokémon</th>
+						{@render sortHeader('position', 'Usage rank', reversed ? 'descending' : 'ascending')}
+						{@render sortHeader('name', 'Pokémon', reversed ? 'descending' : 'ascending')}
 						<th scope="col">Types</th>
-						<th scope="col">Top move</th>
-						<th scope="col">Top item</th>
+						{@render sortHeader('topMovePct', 'Top move', reversed ? 'ascending' : 'descending')}
+						{@render sortHeader('topItemPct', 'Top item', reversed ? 'ascending' : 'descending')}
 						<th scope="col">Top ability</th>
 						<th scope="col">Top nature</th>
 						<th scope="col">Top spread</th>
 						<th scope="col">Top teammate</th>
-						<th scope="col">Mega Stone</th>
+						{@render sortHeader('mega', 'Mega Stone', reversed ? 'ascending' : 'descending')}
 					</tr>
 				</thead>
 				<tbody>
-					{#each filteredPokemon as entry}
-						<tr class="row-link" tabindex="0" onclick={() => goToPokemon(entry)}>
+					{#each filteredPokemon as entry (entry.showdownId)}
+						<tr>
 							<td class="position">{entry.usage.position ? `#${entry.usage.position}` : '—'}</td>
 							<td>
-								<a
-									class="identity"
-									href={withFormat(
-										resolve('/pokemon/[showdownId]', { showdownId: entry.showdownId }),
-										format
-									)}
-								>
+								<a class="identity" href={pokemonHref(entry)}>
 									<img
 										src={entry.sprite || SPRITE_FALLBACK}
 										alt=""
@@ -266,7 +243,10 @@
 										onerror={useSpriteFallback}
 									/>
 									<span
-										>{entry.name}{#if entry.megaForms.length}<i class="mega-marker">M</i>{/if}</span
+										>{entry.name}{#if entry.megaForms.length}<i
+												class="mega-marker"
+												aria-hidden="true">M</i
+											>{/if}</span
 									>
 								</a>
 							</td>
@@ -304,130 +284,106 @@
 				</tbody>
 			</table>
 		</div>
+		<ul class="mobile-results mobile-roster">
+			{#each filteredPokemon as entry (entry.showdownId)}
+				<li>
+					<span class="position"
+						>{entry.usage.position ? `#${entry.usage.position}` : 'Unranked'}</span
+					>
+					<a class="identity" href={pokemonHref(entry)}>
+						<img
+							src={entry.sprite || SPRITE_FALLBACK}
+							alt=""
+							loading="lazy"
+							onerror={useSpriteFallback}
+						/>
+						{entry.name}
+					</a>
+					<div class="types">
+						{#each entry.types as type}<TypeBadge {type} compact />{/each}
+					</div>
+					<dl>
+						<div>
+							<dt>Top move</dt>
+							<dd>
+								{entry.usage.topMove ?? '—'}
+								{entry.usage.topMovePct === null ? '' : `${entry.usage.topMovePct.toFixed(1)}%`}
+							</dd>
+						</div>
+						<div>
+							<dt>Top item</dt>
+							<dd>
+								{entry.usage.topItem ?? '—'}
+								{entry.usage.topItemPct === null ? '' : `${entry.usage.topItemPct.toFixed(1)}%`}
+							</dd>
+						</div>
+						{#if sort === 'mega'}
+							<div>
+								<dt>Mega Stone</dt>
+								<dd>{megaStoneLabel(entry)}</dd>
+							</div>
+						{/if}
+					</dl>
+				</li>
+			{/each}
+		</ul>
 	{/if}
 {/if}
 
+{#snippet sortHeader(key: SortKey, label: string, direction: 'ascending' | 'descending')}
+	<th scope="col" aria-sort={sort === key ? direction : undefined}>
+		<button type="button" onclick={() => sortBy(key)}>
+			{label}
+			{#if sort !== key}<ArrowUpDown size={14} aria-hidden="true" />
+			{:else if direction === 'ascending'}<ArrowUp size={14} aria-hidden="true" />
+			{:else}<ArrowDown size={14} aria-hidden="true" />{/if}
+		</button>
+	</th>
+{/snippet}
+
 <style>
-	.eyebrow {
-		margin: 0 0 0.25rem;
-		color: var(--accent-deep);
-		font-size: 0.65rem;
-		font-weight: 900;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-	}
-	.page-intro {
+	thead button {
 		display: flex;
-		justify-content: space-between;
-		align-items: end;
-		gap: 2rem;
-		margin-bottom: 1.5rem;
+		align-items: center;
+		gap: 0.35rem;
+		background: transparent;
+		border: 0;
+		color: var(--ink);
+		font: inherit;
+		cursor: pointer;
+		padding: 0.4rem 0;
 	}
-	.page-intro h1 {
+	.mobile-results {
+		display: none;
+	}
+	.mobile-roster {
+		padding: 0;
+		list-style: none;
+	}
+	.mobile-roster li {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		align-items: center;
+		gap: 0.5rem 0.8rem;
+		padding: 0.85rem;
+		background: var(--paper);
+		border-bottom: 1px solid var(--line);
+	}
+	.mobile-roster .types,
+	.mobile-roster dl {
+		grid-column: 2;
+	}
+	.mobile-roster dl {
+		display: grid;
+		gap: 0.5rem;
 		margin: 0;
-		font-family: var(--font-display);
-		font-size: clamp(2rem, 4vw, 3.4rem);
-		line-height: 1.05;
-		letter-spacing: -0.035em;
+		font-size: 0.9rem;
 	}
-	.page-intro > div > p:last-child {
-		max-width: 45rem;
-		margin: 0.65rem 0 0;
+	.mobile-roster dt {
 		color: var(--muted);
 		font-size: 0.8rem;
-		line-height: 1.55;
 	}
-	.explore-toolbar {
-		display: flex;
-		justify-content: space-between;
-		flex-wrap: wrap;
-		gap: 1rem;
-		margin-bottom: 1rem;
-	}
-	.search {
-		width: min(28rem, 100%);
-		display: flex;
-		align-items: center;
-		gap: 0.55rem;
-		padding: 0.65rem 0.8rem;
-		border: 1px solid var(--line);
-		border-radius: 0.7rem;
-		background: var(--paper);
-	}
-	.search input {
-		width: 100%;
-		border: 0;
-		outline: 0;
-		background: transparent;
-		font: inherit;
-		font-size: 0.76rem;
-		color: var(--ink);
-	}
-	.filters {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.55rem;
-	}
-	.filters > button,
-	.filters > label,
-	.filters :global(.combobox) {
-		box-sizing: border-box;
-		height: 2.6rem;
-	}
-	.filters > button,
-	.filters > label {
-		display: flex;
-		align-items: center;
-		gap: 0.4rem;
-		border: 1px solid var(--line);
-		border-radius: 0.65rem;
-		padding: 0.58rem 0.72rem;
-		background: var(--paper);
-		font: inherit;
-		font-size: 0.68rem;
-		font-weight: 800;
-		color: var(--muted);
-	}
-	.filters button.active {
-		border-color: var(--accent);
-		color: var(--ink);
-		background: var(--accent-soft);
-	}
-	.filters select {
-		border: 0;
-		background: transparent;
-		font: inherit;
-		font-size: 0.68rem;
-		color: var(--ink);
-	}
-	.mega-gem {
-		position: relative;
-		display: inline-block;
-		width: 1.15rem;
-		height: 1.15rem;
-		transform: rotate(45deg);
-		border-radius: 0.25rem;
-		background: var(--mega);
-		color: white;
-		font-size: 0;
-	}
-	.mega-gem:after {
-		content: 'M';
-		position: absolute;
-		top: 50%;
-		left: 50%;
-		transform: translate(-50%, -50%) rotate(-45deg) translateY(1px);
-		font-size: 0.61rem;
-		line-height: 1;
-	}
-	.results-meta {
-		display: flex;
-		justify-content: space-between;
-		margin: 0.75rem 0;
-		color: var(--muted);
-		font-size: 0.65rem;
-	}
-	.results-meta p {
+	.mobile-roster dd {
 		margin: 0;
 	}
 	.table-scroll {
@@ -439,7 +395,7 @@
 	table {
 		width: 100%;
 		border-collapse: collapse;
-		font-size: 0.72rem;
+		font-size: 0.84rem;
 	}
 	thead th {
 		position: sticky;
@@ -458,13 +414,12 @@
 	}
 	tbody tr {
 		border-bottom: 1px solid var(--line);
-		cursor: pointer;
 	}
 	tbody tr:last-child {
 		border-bottom: 0;
 	}
 	tbody tr:hover,
-	tbody tr:focus-visible {
+	tbody tr:focus-within {
 		background: var(--soft);
 	}
 	td {
@@ -487,7 +442,8 @@
 		align-items: center;
 		gap: 0.5rem;
 		color: var(--ink);
-		text-decoration: none;
+		text-decoration: underline;
+		text-underline-offset: 0.16em;
 		font-weight: 700;
 	}
 	.identity img {
@@ -519,7 +475,7 @@
 	}
 	.spread {
 		white-space: normal;
-		min-width: 12rem;
+		min-width: 10rem;
 	}
 	.mega-cell.known {
 		color: var(--mega);
@@ -566,15 +522,12 @@
 			transform: rotate(360deg);
 		}
 	}
-	@media (max-width: 900px) {
-		.explore-toolbar {
-			display: grid;
+	@media (max-width: 899px) {
+		.table-scroll {
+			display: none;
 		}
-		.search {
-			width: auto;
-		}
-		.filters {
-			overflow: auto;
+		.mobile-results {
+			display: block;
 		}
 	}
 </style>
