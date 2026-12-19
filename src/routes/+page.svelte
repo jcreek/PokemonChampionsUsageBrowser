@@ -4,7 +4,7 @@
 	import { base, resolve } from '$app/paths';
 	import { withFormat } from '$lib/links';
 	import { browser } from '$app/environment';
-	import { Search, RefreshCw, AlertCircle, ArrowUpDown } from '@lucide/svelte';
+	import { Search, RefreshCw, AlertCircle, ArrowUpDown, ArrowDown, ArrowUp } from '@lucide/svelte';
 	import manifestJson from '$lib/data/current-regulation.json';
 	import type { BattleFormat, PokemonRecord, RegulationManifest } from '$lib/types';
 	import { TYPES } from '$lib/type-chart';
@@ -23,6 +23,25 @@
 		topMovePct: 'Top move share',
 		topItemPct: 'Top item share'
 	};
+	// What each sort key's default (un-reversed) order and its reverse read as, so
+	// the direction button says what it does rather than an abstract "asc/desc".
+	const SORT_DIRECTION_LABELS: Record<SortKey, [string, string]> = {
+		position: ['Most used first', 'Least used first'],
+		name: ['A → Z', 'Z → A'],
+		mega: ['Highest first', 'Lowest first'],
+		topMovePct: ['Highest first', 'Lowest first'],
+		topItemPct: ['Highest first', 'Lowest first']
+	};
+
+	/** The value each key sorts on, oriented so smaller comes first by default; null = no data. */
+	function sortValue(entry: PokemonRecord, key: Exclude<SortKey, 'name'>): number | null {
+		if (key === 'position') return entry.usage.position ?? null;
+		if (key === 'mega')
+			return entry.usage.megaStoneUsage == null ? null : -entry.usage.megaStoneUsage;
+		if (key === 'topMovePct')
+			return entry.usage.topMovePct == null ? null : -entry.usage.topMovePct;
+		return entry.usage.topItemPct == null ? null : -entry.usage.topItemPct;
+	}
 
 	// See src/routes/+layout.svelte for why this is guarded — this route has no
 	// `ssr = false` of its own, so it's actually prerendered server-side.
@@ -36,6 +55,7 @@
 	let megaOnly = $state(false);
 	let typeFilter = $state('');
 	let sort = $state<SortKey>('position');
+	let reversed = $state(false);
 
 	const typeOptions: ComboboxOption[] = [
 		{ key: '', label: 'All types' },
@@ -49,10 +69,17 @@
 			.filter((entry) => !typeFilter || entry.types.includes(typeFilter))
 			.filter((entry) => !needle || entry.name.toLowerCase().includes(needle))
 			.sort((a, b) => {
-				if (sort === 'name') return a.name.localeCompare(b.name);
-				if (sort === 'mega') return (b.usage.megaStoneUsage ?? -1) - (a.usage.megaStoneUsage ?? -1);
-				if (sort === 'topMovePct') return (b.usage.topMovePct ?? -1) - (a.usage.topMovePct ?? -1);
-				if (sort === 'topItemPct') return (b.usage.topItemPct ?? -1) - (a.usage.topItemPct ?? -1);
+				const direction = reversed ? -1 : 1;
+				if (sort === 'name') return a.name.localeCompare(b.name) * direction;
+				const av = sortValue(a, sort);
+				const bv = sortValue(b, sort);
+				// Pokémon with no data for this key stay at the bottom whichever way the
+				// list runs, so reversing doesn't bury the real values under blanks.
+				if (av === null || bv === null) {
+					if (av !== bv) return av === null ? 1 : -1;
+				} else if (av !== bv) {
+					return (av - bv) * direction;
+				}
 				return (a.usage.position ?? 9999) - (b.usage.position ?? 9999);
 			});
 	});
@@ -164,10 +191,23 @@
 				ariaLabel="Filter by type"
 			/>
 			<label
-				><ArrowUpDown size={15} /><select bind:value={sort} aria-label="Sort Pokémon"
+				><ArrowUpDown size={15} /><select
+					bind:value={sort}
+					onchange={() => (reversed = false)}
+					aria-label="Sort Pokémon"
 					>{#each Object.entries(SORT_LABELS) as [key, label]}<option value={key}>{label}</option
 						>{/each}</select
 				></label
+			>
+			<button
+				class="sort-direction"
+				aria-label="Reverse sort order"
+				aria-pressed={reversed}
+				title="Reverse sort order"
+				onclick={() => (reversed = !reversed)}
+				>{#if reversed}<ArrowUp size={15} />{:else}<ArrowDown
+						size={15}
+					/>{/if}{SORT_DIRECTION_LABELS[sort][reversed ? 1 : 0]}</button
 			>
 		</div>
 	</section>

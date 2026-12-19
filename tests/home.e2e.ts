@@ -245,6 +245,27 @@ test('sorts by a usage column', async ({ page }) => {
 	await expect(firstRow()).toContainText('Mawile'); // only Mawile has mega-stone usage
 });
 
+test('reverses the sort order', async ({ page }) => {
+	await page.route('**/api/pokemon/*.json', (route) =>
+		route.fulfill({ json: rosterFixture([mawile, garchomp]) })
+	);
+	await page.goto(`${BASE_PATH}/`);
+	const firstRow = () => page.locator('tbody tr').first();
+	const reverse = page.getByRole('button', { name: 'Reverse sort order' });
+	await expect(firstRow()).toContainText('Garchomp');
+	await expect(reverse).toContainText('Most used first');
+
+	await reverse.click();
+	await expect(reverse).toContainText('Least used first');
+	await expect(firstRow()).toContainText('Mawile');
+
+	// Blanks stay at the bottom even when reversed: Garchomp has no mega-stone usage.
+	await page.getByLabel('Sort Pokémon').selectOption('mega');
+	await expect(reverse).toContainText('Highest first'); // changing the key resets direction
+	await reverse.click();
+	await expect(firstRow()).toContainText('Mawile');
+});
+
 test('falls back to a placeholder sprite instead of a broken image', async ({ page }) => {
 	await page.goto(`${BASE_PATH}/pokemon/mawile`);
 	const statsPanel = page.locator('.stat-panel');
