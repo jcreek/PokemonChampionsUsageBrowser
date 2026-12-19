@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { ArrowLeft } from '@lucide/svelte';
+	import { page } from '$app/state';
+	import type { ResolvedPathname } from '$app/types';
 	import { goto } from '$app/navigation';
 	import { base, resolve } from '$app/paths';
 	import { withFormat } from '$lib/links';
@@ -21,8 +23,25 @@
 		pageEl?.focus();
 	});
 
+	const browsePaths = [resolve('/'), resolve('/moves'), resolve('/abilities')];
+	let returnHref = $derived.by(() => {
+		const from = page.url.searchParams.get('from');
+		if (from) {
+			try {
+				const url = new URL(from, page.url);
+				if (url.origin === page.url.origin && browsePaths.some((path) => path === url.pathname)) {
+					url.searchParams.set('format', data.format);
+					return (url.pathname + url.search) as ResolvedPathname;
+				}
+			} catch {
+				// Invalid return URLs fall back to the Pokémon browser.
+			}
+		}
+		return withFormat(resolve('/'), data.format);
+	});
+
 	function handleKeydown(event: KeyboardEvent) {
-		if (event.key === 'Escape') goto(withFormat(resolve('/'), data.format));
+		if (event.key === 'Escape') goto(returnHref);
 	}
 
 	let usage = $state<UsageSnapshot | null>(null);
@@ -67,9 +86,7 @@
 <svelte:window onkeydown={handleKeydown} />
 
 <div class="page" bind:this={pageEl} tabindex="-1">
-	<a class="back-link" href={withFormat(resolve('/'), data.format)}
-		><ArrowLeft size={15} /> Back to the field</a
-	>
+	<a class="back-link" href={returnHref}><ArrowLeft size={15} /> Back to results</a>
 	<PokemonUsagePanel
 		pokemon={data.pokemon}
 		{usage}

@@ -6,7 +6,9 @@ declare global {
 		// interface Platform {}
 		// interface Locals {}
 		// interface PageData {}
-		// interface PageState {}
+		interface PageState {
+			browseSearch?: string;
+		}
 	}
 }
 

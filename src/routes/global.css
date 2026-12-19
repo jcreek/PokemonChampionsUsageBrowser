@@ -1,9 +1,9 @@
 :root {
-	--surface: #f4f5f1;
-	--paper: #fbfcf8;
-	--soft: #e8ebe5;
-	--line: #d8ddd5;
-	--ink: #182520;
+	--surface: #f2f5f8;
+	--paper: #ffffff;
+	--soft: #e7edf4;
+	--line: #d2dde7;
+	--ink: #17283b;
 	/* Darkened from #66736d — the original failed WCAG AA (4.12:1) against --soft (see
 	   M7 in the review); this reaches 4.83:1 there and stays comfortably above 4.5:1 on
 	   --surface and --paper too. */
@@ -13,7 +13,7 @@
 	   --surface and ~4.2:1 against --accent-soft, so don't use it as body text on those
 	   grounds without darkening further first. */
 	--accent: #2a7f67;
-	--accent-deep: #216d59;
+	--accent-deep: #19597a;
 	--accent-soft: #e2f2ec;
 	--mega: #7652a8;
 	/* Darkened slightly from #31815f — only reached 4.32:1 as text on --surface. */
@@ -65,4 +65,59 @@ select:focus-visible {
 ::selection {
 	background: var(--accent);
 	color: #fff;
+}
+
+.page-intro h1 {
+	margin: 0 0 1rem;
+	font-family: var(--font-display);
+	font-size: clamp(1.8rem, 4vw, 3rem);
+	line-height: 1.1;
+}
+.browse-controls {
+	display: flex;
+	align-items: end;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+	padding: 0.85rem;
+	border: 1px solid var(--line);
+	border-radius: var(--radius-sm);
+	background: var(--paper);
+}
+.browse-controls label {
+	color: var(--ink);
+	font-size: 0.85rem;
+	font-weight: 650;
+	min-width: 0;
+	max-width: 100%;
+}
+.browse-controls :is(input[type='search'], select, button) {
+	display: block;
+	max-width: 100%;
+	min-height: 2.75rem;
+	padding: 0.4rem 0.65rem;
+	border: 1px solid var(--line);
+	border-radius: 0.45rem;
+	background: var(--surface);
+	color: var(--ink);
+	font: inherit;
+}
+.browse-controls label > :is(input[type='search'], select) {
+	margin-top: 0.25rem;
+}
+.browse-controls .browse-check {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-height: 2.75rem;
+}
+.browse-check input {
+	accent-color: var(--accent-deep);
+}
+.results-count {
+	color: var(--muted);
+	font-size: 0.9rem;
+}
+:where(a, button, input, select):focus-visible {
+	outline: 3px solid var(--accent-deep);
+	outline-offset: 3px;
 }

@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { ArrowLeft, Search } from '@lucide/svelte';
+	import { ArrowLeft } from '@lucide/svelte';
+	import type { ResolvedPathname } from '$app/types';
+	import { browseParam, updateBrowse } from '$lib/browse-state';
 	import type { PokemonRecord } from '$lib/types';
 	import { buildMoveIndex, moveDetails, TYPES } from '$lib/type-chart';
 	import TypeBadge from './TypeBadge.svelte';
@@ -7,27 +9,36 @@
 
 	let {
 		pokemon,
-		onselect
+		pokemonHref
 	}: {
 		pokemon: PokemonRecord[];
-		onselect: (pokemon: PokemonRecord) => void;
+		pokemonHref: (pokemon: PokemonRecord) => ResolvedPathname;
 	} = $props();
 
-	let selectedMove = $state<string | null>(null);
+	const selection = browseParam('move');
+	const query = browseParam('q');
+	const pokemonTypeFilter = browseParam('pokemonType', '', TYPES);
+	const sortOptions = [
+		['name', 'Name A–Z', 'Name Z–A'],
+		['power', 'Lowest power first', 'Highest power first'],
+		['accuracy', 'Lowest accuracy first', 'Highest accuracy first'],
+		['type', 'Type A–Z', 'Type Z–A']
+	] as const;
+	type SortKey = (typeof sortOptions)[number][0];
+	const order = browseParam(
+		'sort',
+		'name',
+		sortOptions.flatMap(([key]) => [key, key + '-desc'])
+	);
+	let sortKey = $derived(order.value.replace(/-desc$/, '') as SortKey);
+	let sortDir = $derived(order.value.endsWith('-desc') ? 'desc' : 'asc');
+	const moveTypeFilter = browseParam('type', '', TYPES);
+	const moveCategoryFilter = browseParam('category', '', ['Physical', 'Special', 'Status']);
+	const spreadOnly = browseParam('spread', '', ['1']);
 
-	// Step 1 filters (the move browser).
-	let moveQuery = $state('');
-	let moveTypeFilter = $state('');
-	let moveCategoryFilter = $state('');
-	let spreadOnly = $state(false);
-
-	// Step 1 sort (the move browser).
-	type SortKey = 'name' | 'power' | 'accuracy' | 'type';
-	let sortKey = $state<SortKey>('name');
-	let sortDir = $state<'asc' | 'desc'>('asc');
-
-	// Step 2 filter (narrows the learners of the selected move).
-	let pokemonTypeFilter = $state('');
+	function select(name: string) {
+		updateBrowse({ move: name, pokemonType: '' }, true);
+	}
 
 	// Every move at least one roster Pokémon can learn, decorated with battle
 	// metadata and a learner count.
@@ -44,13 +55,13 @@
 	};
 
 	let filteredMoves = $derived.by(() => {
-		const needle = moveQuery.toLowerCase().trim();
+		const needle = query.value.toLowerCase().trim();
 		const compare = sortComparators[sortKey];
 		const direction = sortDir === 'asc' ? 1 : -1;
 		return moveIndex
-			.filter((move) => !moveTypeFilter || move.type === moveTypeFilter)
-			.filter((move) => !moveCategoryFilter || move.category === moveCategoryFilter)
-			.filter((move) => !spreadOnly || move.spread)
+			.filter((move) => !moveTypeFilter.value || move.type === moveTypeFilter.value)
+			.filter((move) => !moveCategoryFilter.value || move.category === moveCategoryFilter.value)
+			.filter((move) => !spreadOnly.value || move.spread)
 			.filter((move) => !needle || move.name.toLowerCase().includes(needle))
 			.sort((a, b) => {
 				const primary = compare(a, b) * direction;
@@ -59,21 +70,20 @@
 			});
 	});
 
+	let selectedMove = $derived(
+		moveIndex.some((entry) => entry.name === selection.value) ? selection.value : null
+	);
 	let learners = $derived.by(() =>
 		selectedMove
 			? pokemon
 					.filter((entry) => entry.legalMoves.includes(selectedMove!))
-					.filter((entry) => !pokemonTypeFilter || entry.types.includes(pokemonTypeFilter))
+					.filter(
+						(entry) =>
+							!pokemonTypeFilter.value ||
+							entry.types.some((type) => type === pokemonTypeFilter.value)
+					)
 			: []
 	);
-
-	// If the step-1 filters change such that the selected move no longer
-	// qualifies, drop back to the move list rather than showing a stale pick.
-	$effect(() => {
-		if (selectedMove && !filteredMoves.some((move) => move.name === selectedMove)) {
-			selectedMove = null;
-		}
-	});
 
 	// Drilling into a move's detail (or back out of it) unmounts the button that was
 	// clicked, which otherwise drops keyboard focus to <body> — move it to the next
@@ -92,74 +102,63 @@
 	});
 </script>
 
-<section class="page-intro">
-	<div>
-		<p class="eyebrow">Learnset lookup</p>
-		<h1>Find who can learn a move.</h1>
-		<p>
-			Browse every move a Pokémon on the current roster can actually learn, then pick one to see who
-			learns it, open a full profile, or add a Pokémon straight to your team.
-		</p>
-	</div>
-</section>
+<header class="page-intro"><h1>Moves</h1></header>
 
 {#if !selectedMove}
-	<div class="move-finder-controls">
-		<label class="search-input"
-			><Search size={16} /><input
+	<div class="browse-controls">
+		<label
+			>Search moves by name<input
+				type="search"
 				bind:this={searchInputEl}
-				bind:value={moveQuery}
-				placeholder="Search moves by name"
-				aria-label="Search moves by name"
+				bind:value={query.value}
 			/></label
 		>
-		<label class="type-select"
-			>Move type<select bind:value={moveTypeFilter} aria-label="Filter by move type"
-				><option value="">All types</option>{#each TYPES as type}<option value={type}>{type}</option
-					>{/each}</select
-			></label
+		<label
+			>Move type<select bind:value={moveTypeFilter.value}>
+				<option value="">All types</option>
+				{#each TYPES as type}<option value={type}>{type}</option>{/each}
+			</select></label
 		>
-		<label class="type-select"
-			>Category<select bind:value={moveCategoryFilter} aria-label="Filter by move category"
-				><option value="">All categories</option>
-				<option value="Physical">Physical</option>
-				<option value="Special">Special</option>
-				<option value="Status">Status</option></select
-			></label
+		<label
+			>Category<select bind:value={moveCategoryFilter.value}>
+				<option value="">All categories</option>
+				{#each ['Physical', 'Special', 'Status'] as category}<option value={category}
+						>{category}</option
+					>{/each}
+			</select></label
 		>
-		<div class="search-filters">
+		<label class="browse-check"
+			><input
+				type="checkbox"
+				checked={spreadOnly.value === '1'}
+				onchange={(event) => (spreadOnly.value = event.currentTarget.checked ? '1' : '')}
+			/> Spread moves</label
+		>
+		<label
+			>Sort by<select aria-label="Sort moves by" bind:value={order.value}>
+				{#each sortOptions as [key, ascending, descending]}
+					<option value={key}>{ascending}</option>
+					<option value={key + '-desc'}>{descending}</option>
+				{/each}
+			</select></label
+		>
+		{#if query.value || moveTypeFilter.value || moveCategoryFilter.value || spreadOnly.value}
 			<button
-				class:active={spreadOnly}
-				aria-pressed={spreadOnly}
-				onclick={() => (spreadOnly = !spreadOnly)}>Spread moves</button
+				type="button"
+				onclick={() => {
+					updateBrowse({ q: '', type: '', category: '', spread: '' });
+					searchInputEl?.focus();
+				}}>Clear filters</button
 			>
-		</div>
-		<label class="type-select"
-			>Sort by<select bind:value={sortKey} aria-label="Sort moves by"
-				><option value="name">Name</option>
-				<option value="power">Power</option>
-				<option value="accuracy">Accuracy</option>
-				<option value="type">Type</option></select
-			></label
-		>
-		<button
-			class="sort-direction"
-			aria-label={sortDir === 'asc' ? 'Sort ascending' : 'Sort descending'}
-			title={sortDir === 'asc' ? 'Ascending' : 'Descending'}
-			onclick={() => (sortDir = sortDir === 'asc' ? 'desc' : 'asc')}
-			>{sortDir === 'asc' ? '↑ Asc' : '↓ Desc'}</button
-		>
+		{/if}
 	</div>
-
-	<div class="results-meta">
-		<p><strong>{filteredMoves.length}</strong> moves</p>
-	</div>
+	<p class="results-count" role="status">{filteredMoves.length} moves</p>
 
 	{#if filteredMoves.length}
 		<ul class="move-list">
 			{#each filteredMoves as move (move.name)}
 				<li>
-					<button class="move-row" onclick={() => (selectedMove = move.name)}>
+					<button class="move-row" onclick={() => select(move.name)}>
 						<span class="move-name">{move.name}</span>
 						<TypeBadge type={move.type} compact />
 						<span class="move-category">{move.category}</span>
@@ -178,7 +177,7 @@
 {:else}
 	{@const details = moveDetails(selectedMove)}
 	<div class="move-detail-header">
-		<button bind:this={backButtonEl} class="back-button" onclick={() => (selectedMove = null)}
+		<button bind:this={backButtonEl} class="back-button" onclick={() => select('')}
 			><ArrowLeft size={16} /> Back to moves</button
 		>
 		<div class="move-detail-title">
@@ -192,16 +191,16 @@
 		<p class="move-detail-description">{details.description}</p>
 	</div>
 
-	<div class="move-finder-controls">
-		<label class="type-select"
-			>Pokémon type<select bind:value={pokemonTypeFilter} aria-label="Filter by Pokémon type"
+	<div class="browse-controls">
+		<label
+			>Pokémon type<select bind:value={pokemonTypeFilter.value} aria-label="Filter by Pokémon type"
 				><option value="">All types</option>{#each TYPES as type}<option value={type}>{type}</option
 					>{/each}</select
 			></label
 		>
 	</div>
 
-	<div class="results-meta">
+	<div class="results-meta" role="status">
 		<p><strong>{learners.length}</strong> matching Pokémon</p>
 	</div>
 
@@ -209,130 +208,26 @@
 		<ul class="results">
 			{#each learners as entry (entry.showdownId)}
 				<li>
-					<button class="row-main" onclick={() => onselect(entry)}>
+					<a class="row-main" href={pokemonHref(entry)}>
 						<img src={entry.sprite || SPRITE_FALLBACK} alt="" onerror={useSpriteFallback} />
 						<span>
 							<b>{entry.name}</b>
-							<div class="types">
+							<span class="types">
 								{#each entry.types as type}<TypeBadge {type} compact />{/each}
-							</div>
+							</span>
 						</span>
-					</button>
+					</a>
 				</li>
 			{/each}
 		</ul>
 	{:else}
-		<p class="empty-copy">No Pokémon on the current roster can learn {selectedMove}.</p>
+		<p class="empty-copy">No Pokémon match this type filter.</p>
 	{/if}
 {/if}
 
 <style>
 	.page-intro {
 		margin-bottom: 1.5rem;
-	}
-	.eyebrow {
-		margin: 0 0 0.25rem;
-		color: var(--accent-deep);
-		font-size: 0.65rem;
-		font-weight: 900;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-	}
-	.page-intro h1 {
-		margin: 0;
-		font-family: var(--font-display);
-		font-size: clamp(2rem, 4vw, 3.4rem);
-		line-height: 1.05;
-		letter-spacing: -0.035em;
-	}
-	.page-intro p:last-child {
-		max-width: 45rem;
-		margin: 0.65rem 0 0;
-		color: var(--muted);
-		font-size: 0.8rem;
-		line-height: 1.55;
-	}
-	.move-finder-controls {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.65rem;
-		margin-bottom: 1rem;
-	}
-	.search-input {
-		display: flex;
-		align-items: center;
-		gap: 0.55rem;
-		width: min(24rem, 100%);
-		padding: 0.65rem 0.8rem;
-		border: 1px solid var(--line);
-		border-radius: 0.7rem;
-		background: var(--paper);
-		color: var(--muted);
-	}
-	.search-input input {
-		width: 100%;
-		border: 0;
-		outline: 0;
-		background: transparent;
-		font: inherit;
-		font-size: 0.76rem;
-		color: var(--ink);
-	}
-	.type-select {
-		display: flex;
-		align-items: center;
-		gap: 0.45rem;
-		border: 1px solid var(--line);
-		border-radius: 0.65rem;
-		padding: 0.5rem 0.72rem;
-		background: var(--paper);
-		font-size: 0.65rem;
-		font-weight: 800;
-		color: var(--muted);
-		text-transform: uppercase;
-		letter-spacing: 0.03em;
-	}
-	.type-select select {
-		border: 0;
-		background: transparent;
-		font: inherit;
-		font-size: 0.7rem;
-		font-weight: 700;
-		color: var(--ink);
-		text-transform: none;
-		letter-spacing: 0;
-	}
-	.search-filters {
-		display: flex;
-		gap: 0.55rem;
-	}
-	.search-filters button {
-		border: 1px solid var(--line);
-		border-radius: 0.65rem;
-		padding: 0.5rem 0.72rem;
-		background: var(--paper);
-		font: inherit;
-		font-size: 0.68rem;
-		font-weight: 800;
-		color: var(--muted);
-		cursor: pointer;
-	}
-	.search-filters button.active {
-		border-color: var(--accent);
-		color: var(--ink);
-		background: var(--accent-soft);
-	}
-	.sort-direction {
-		border: 1px solid var(--line);
-		border-radius: 0.65rem;
-		padding: 0.5rem 0.72rem;
-		background: var(--paper);
-		font: inherit;
-		font-size: 0.68rem;
-		font-weight: 800;
-		color: var(--ink);
-		cursor: pointer;
 	}
 	.results-meta {
 		margin: 0 0 0.75rem;
@@ -460,6 +355,7 @@
 		box-shadow: var(--shadow);
 	}
 	.row-main {
+		text-decoration: none;
 		display: grid;
 		grid-template-columns: 2.4rem 1fr;
 		align-items: center;
@@ -494,13 +390,6 @@
 		font-size: 0.75rem;
 	}
 	@media (max-width: 650px) {
-		.move-finder-controls {
-			flex-direction: column;
-			align-items: stretch;
-		}
-		.type-select {
-			justify-content: space-between;
-		}
 		.move-row {
 			flex-direction: column;
 			align-items: flex-start;
